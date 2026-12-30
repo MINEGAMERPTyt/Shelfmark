@@ -834,7 +834,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     uploadBox.innerHTML = `
       <div class="image-upload-preview">
-        <span class="image-upload-placeholder">DISC ${discNumber}</span>
+        <span class="image-upload-placeholder">Disc ${discNumber}</span>
       </div>
 
       <label for="${inputId}" class="image-upload-button">

@@ -10,7 +10,7 @@
 
     <meta name="robots" content="noindex, nofollow" />
 
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#18221f" />
 
     <link
       rel="icon"
@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="css/collection.css" />
     <link rel="stylesheet" href="css/case-viewer.css" />
     <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/ui.css" />
   </head>
 
   <body data-require-auth="true">
@@ -84,7 +85,6 @@
 
       <section class="collection-header">
         <div>
-          <p class="eyebrow" id="collection-eyebrow">MY ARCHIVE</p>
 
           <h1 id="collection-page-title">Collection</h1>
 
@@ -115,7 +115,7 @@
             id="collection-add-game"
             hidden
           >
-            + Add game
+            Add game
           </a>
         </div>
       </section>
@@ -130,23 +130,7 @@
         aria-labelledby="custom-collections-title"
         hidden
       >
-        <div class="custom-collections-heading-row">
-          <div>
-            <p class="eyebrow">CURATED COLLECTIONS</p>
-            <h2 id="custom-collections-title">Organize your archive</h2>
-            <p class="custom-collections-note">
-              Group existing games without duplicating their catalogue records.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            class="button button-secondary custom-collection-create"
-            id="collection-create-button"
-          >
-            + New collection
-          </button>
-        </div>
+        <h2 id="custom-collections-title" class="visually-hidden">Custom collections</h2>
 
         <div class="custom-collections-toolbar">
           <div
@@ -155,6 +139,14 @@
             role="tablist"
             aria-label="Choose collection"
           ></div>
+
+          <button
+            type="button"
+            class="collection-scope-action custom-collection-create"
+            id="collection-create-button"
+          >
+            New collection
+          </button>
 
           <div
             class="collection-scope-actions"
@@ -195,14 +187,10 @@
       <section
         class="collection-insights"
         id="collection-insights"
-        aria-labelledby="collection-insights-title"
+        aria-label="Collection value"
         hidden
       >
         <div class="collection-insights-bar">
-          <div class="collection-insights-heading">
-            <p class="eyebrow">COLLECTION INSIGHTS</p>
-            <h2 id="collection-insights-title">Archive summary</h2>
-          </div>
 
           <dl class="collection-insights-summary">
             <div>
@@ -298,7 +286,7 @@
           <input
             type="search"
             id="game-search"
-            placeholder="Search your collection..."
+            placeholder="Search your collection"
             autocomplete="off"
           />
         </div>
@@ -506,7 +494,6 @@
       >
         <div class="collection-dialog-header">
           <div>
-            <p class="eyebrow">CUSTOM COLLECTION</p>
             <h2 id="collection-editor-title">Create collection</h2>
           </div>
 
@@ -585,7 +572,6 @@
       >
         <div class="collection-dialog-header">
           <div>
-            <p class="eyebrow">COLLECTION MEMBERS</p>
             <h2 id="collection-members-title">Manage games</h2>
             <p
               class="collection-dialog-subtitle"
@@ -610,7 +596,7 @@
           <input
             type="search"
             id="collection-members-search"
-            placeholder="Search games..."
+            placeholder="Search games"
             autocomplete="off"
           />
 
@@ -662,7 +648,6 @@
       >
         <div class="collection-dialog-header">
           <div>
-            <p class="eyebrow">DELETE COLLECTION</p>
             <h2 id="collection-delete-title">Delete this collection?</h2>
           </div>
 
@@ -724,7 +709,6 @@
       >
         <div class="collection-dialog-header">
           <div>
-            <p class="eyebrow">PUBLIC SHARING</p>
             <h2 id="collection-share-title">Share archive</h2>
             <p class="collection-dialog-subtitle">
               Anyone with the link can view this read-only Shelfmark share.
@@ -855,7 +839,9 @@
     <script src="js/supabase.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/ui.js"></script>
     <script src="js/formats.js"></script>
+    <script src="js/case-renderer.js"></script>
     <script src="js/case-viewer.js"></script>
     <script src="js/collection.js"></script>
   </body>

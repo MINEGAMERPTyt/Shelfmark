@@ -5,25 +5,131 @@
   ======================================== */
 
   const formatLibrary = window.ShelfmarkFormats;
+  const rendererLibrary = window.ShelfmarkCaseRenderer;
   const appSettings = window.ShelfmarkSettings;
 
-  if (!formatLibrary) {
+  if (!formatLibrary || !rendererLibrary) {
     throw new Error(
-      "Shelfmark format library is missing. Make sure js/formats.js loads before case-viewer.js.",
+      "The 3D viewer needs js/formats.js and js/case-renderer.js to load before case-viewer.js.",
     );
   }
 
-  const DEFAULT_CASE_ROTATION = { x: -8, y: 28 };
-  const DEFAULT_MEDIA_ROTATION = { x: -10, y: -24 };
-  const DEFAULT_ZOOM = 1;
+  /* Tilt (x) and turn (y) in degrees. Turning right brings the spine round. */
+  const HOME = {
+    case: { x: -8, y: 28 },
+    media: { x: -10, y: -24 },
+  };
+  const SIDES = {
+    front: { x: 0, y: 0 },
+    side: { x: 0, y: 90 },
+    back: { x: 0, y: 180 },
+  };
 
-  const MIN_ROTATION_X = -55;
-  const MAX_ROTATION_X = 55;
-  const MIN_ZOOM = 0.68;
-  const MAX_ZOOM = 1.5;
+  const MAX_TILT = 85;
+  const MIN_ZOOM = 0.7;
+  const MAX_ZOOM = 4;
+  const OBJECT_GAP_MM = 30;
+  const TURN_SPEED = 0.42;
+  const TAP_DISTANCE = 8;
+  const DOUBLE_TAP_TIME = 320;
+
+  /* How quickly the picture follows, in milliseconds. */
+  const FOLLOW_TIME = 85;
+  const DRAG_FOLLOW_TIME = 35;
+  const GLIDE_TIME = 260;
+  const MAX_GLIDE_SPEED = 0.35;
+
+  const VIEWER_MODES = ["case", "both", "media"];
   const VIEWER_LAST_OBJECT_KEY = "shelfmark.viewer.lastObject";
 
-  const MEDIA_SILHOUETTE_MASKS = {
+  const CASE_COLOR = "#4b5a55";
+  /*
+    How each kind of case is made, in millimetres. The margins are the
+    plastic left showing around the printed insert.
+  */
+  const KEEP_CASE = {
+    radius: 1.3,
+    corner: 4,
+    gap: 0.7,
+    marginX: 3,
+    marginY: 3.2,
+    wraps: true,
+    notch: { depth: 1.7, height: 24 },
+  };
+  const CASE_STYLES = {
+    dvd: KEEP_CASE,
+    gamecube: KEEP_CASE,
+    "blu-ray": { ...KEEP_CASE, corner: 6, marginX: 3.4 },
+    psp: { ...KEEP_CASE, corner: 5, marginX: 2.8 },
+    vita: { ...KEEP_CASE, corner: 6 },
+    ds: { ...KEEP_CASE, corner: 3 },
+    "3ds": { ...KEEP_CASE, corner: 4 },
+    switch: { ...KEEP_CASE, corner: 5, radius: 1.1, marginX: 2.6, marginY: 2.8 },
+    ps1: {
+      radius: 0.45,
+      corner: 0.8,
+      gap: 0.6,
+      marginX: 1.8,
+      marginY: 1.6,
+      wraps: false,
+      notch: null,
+    },
+    carton: {
+      radius: 0.4,
+      corner: 0.6,
+      gap: 0,
+      marginX: 0.4,
+      marginY: 0.4,
+      wraps: true,
+      notch: null,
+    },
+  };
+
+  /* These were sold in cardboard boxes, so a custom size means a box. */
+  const CARTON_PLATFORMS = /game boy|super nintendo|nintendo 64|nintendo entertainment|^pc$/i;
+
+  /* The plastic itself, which is often not the platform's own colour. */
+  const PLASTIC_COLORS = [
+    [/playstation 2|gamecube/i, "#2b2e32"],
+    [/playstation 3|psp|portable/i, "#b3bcc0"],
+    [/playstation 4/i, "#1d5cc0"],
+    [/playstation 5/i, "#2c73da"],
+    [/vita/i, "#2b72d2"],
+    [/playstation/i, "#aab3b6"],
+    [/xbox 360/i, "#79b23a"],
+    [/xbox/i, "#3a8f3c"],
+    [/wii u/i, "#3ea7d2"],
+    [/wii|3ds/i, "#e2e6e7"],
+    [/switch|nintendo ds/i, "#bcc5c8"],
+  ];
+  const PLASTIC_COLOR = "#2b2e32";
+
+  const DISC_COLOR = "#c9cfd0";
+  const MEDIA_COLOR = "#54595c";
+  const MEDIA_COLORS = {
+    umd: "#d4d6d3",
+    nes: "#8d8f90",
+    "snes-pal": "#a5a6a8",
+    "snes-us": "#a5a6a8",
+    n64: "#7b7e81",
+    "game-boy": "#8b8d8e",
+    "game-boy-color": "#4c4f55",
+    gba: "#5a5d63",
+    "ds-card": "#565a60",
+    "3ds-card": "#c7c9c9",
+    "switch-card": "#50545a",
+    "vita-card": "#4b515a",
+  };
+  const MEDIA_TAB_LABELS = {
+    disc: "Disc",
+    umd: "UMD",
+    "ds-card": "Game card",
+    "3ds-card": "Game card",
+    "switch-card": "Game card",
+    "vita-card": "Game card",
+  };
+
+  const MEDIA_SILHOUETTES = {
     umd: "/assets/images/viewer/umd-silhouette.png",
     nes: "/assets/images/viewer/nes-silhouette.png",
     "snes-pal": "/assets/images/viewer/snes-pal-silhouette.png",
@@ -40,60 +146,53 @@
 
   let modal = null;
   let stage = null;
-  let scene = null;
-  let world = null;
-  let caseObject = null;
-  let caseModel = null;
-  let mediaObject = null;
-  let mediaModel = null;
-  let mediaDepthStack = null;
-  let closeButton = null;
+  let canvas = null;
+  let renderer = null;
+  let flatElement = null;
+  let hintElement = null;
+  let resetButton = null;
+  let modesElement = null;
   let titleElement = null;
   let subtitleElement = null;
   let dimensionsElement = null;
-  let referenceElement = null;
   let statusElement = null;
-  let hintElement = null;
-  let caseTargetButton = null;
-  let mediaTargetButton = null;
-
-  let caseRotation = { ...DEFAULT_CASE_ROTATION };
-  let mediaRotation = { ...DEFAULT_MEDIA_ROTATION };
-  let zoom = DEFAULT_ZOOM;
-  let activeObject = "case";
-
-  let dragging = false;
-  let pointerId = null;
-  let dragStartX = 0;
-  let dragStartY = 0;
-  let dragOriginX = 0;
-  let dragOriginY = 0;
 
   let activeRecord = null;
   let activeTrigger = null;
   let activeCaseDimensions = null;
   let activeMediaDimensions = null;
+  let activeSceneId = 0;
 
-  const trimmedMediaArtworkCache = new Map();
+  let mode = "both";
+  let view = { zoom: 1, x: 0, y: 0 };
+  let rotations = { case: { ...HOME.case }, media: { ...HOME.media } };
+  let layout = { case: { x: 0, size: 0 }, media: { x: 0, size: 0 } };
+  let shown = null;
+  let stageWidth = 0;
+  let stageHeight = 0;
+  let contentWidth = 0;
+  let contentHeight = 0;
+  let frame = null;
+  let lastFrameTime = 0;
+
+  const pointers = new Map();
+  let grabbed = "case";
+  let dragging = false;
+  let moving = false;
+  let pinch = null;
+  let velocityX = 0;
+  let velocityY = 0;
+  let lastMoveTime = 0;
+  let lastTapTime = 0;
+  let travelled = 0;
+
+  const outlineCache = new Map();
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
   }
 
-  function getStoredLastViewerObject() {
-    try {
-      const value = localStorage.getItem(VIEWER_LAST_OBJECT_KEY);
-      return value === "media" ? "media" : "case";
-    } catch {
-      return "case";
-    }
-  }
-
-  function storeLastViewerObject(value) {
-    if (value !== "case" && value !== "media") {
-      return;
-    }
-
+  function storeLastMode(value) {
     try {
       localStorage.setItem(VIEWER_LAST_OBJECT_KEY, value);
     } catch {
@@ -101,18 +200,18 @@
     }
   }
 
-  function getInitialViewerObject() {
-    const preference = appSettings?.get?.("viewerDefault") || "last";
+  function getInitialMode() {
+    let preference = appSettings?.get?.("viewerDefault") || "last";
 
-    if (preference === "media") {
-      return "media";
+    if (preference === "last") {
+      try {
+        preference = localStorage.getItem(VIEWER_LAST_OBJECT_KEY);
+      } catch {
+        // Fall through to showing both.
+      }
     }
 
-    if (preference === "case") {
-      return "case";
-    }
-
-    return getStoredLastViewerObject();
+    return VIEWER_MODES.includes(preference) ? preference : "both";
   }
 
   function normalizeAngle(value) {
@@ -184,119 +283,6 @@
     }
 
     return null;
-  }
-
-  function loadImageFromSource(source) {
-    return new Promise((resolve, reject) => {
-      const image = new Image();
-      image.decoding = "async";
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error(`Could not load image: ${source}`));
-      image.src = source;
-    });
-  }
-
-  function getOpaqueBounds(imageData) {
-    const { data, width, height } = imageData;
-    let left = width;
-    let top = height;
-    let right = -1;
-    let bottom = -1;
-
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const alpha = data[(y * width + x) * 4 + 3];
-
-        if (alpha <= 8) {
-          continue;
-        }
-
-        if (x < left) left = x;
-        if (y < top) top = y;
-        if (x > right) right = x;
-        if (y > bottom) bottom = y;
-      }
-    }
-
-    if (right < left || bottom < top) {
-      return null;
-    }
-
-    return {
-      left,
-      top,
-      width: right - left + 1,
-      height: bottom - top + 1,
-    };
-  }
-
-  async function getTrimmedMediaArtworkUrl(sourceUrl) {
-    if (!sourceUrl) {
-      return sourceUrl;
-    }
-
-    if (!trimmedMediaArtworkCache.has(sourceUrl)) {
-      trimmedMediaArtworkCache.set(
-        sourceUrl,
-        (async () => {
-          try {
-            const response = await fetch(sourceUrl);
-
-            if (!response.ok) {
-              throw new Error(`Fetch failed with status ${response.status}`);
-            }
-
-            const blob = await response.blob();
-            const objectUrl = URL.createObjectURL(blob);
-
-            try {
-              const image = await loadImageFromSource(objectUrl);
-              const sourceCanvas = document.createElement("canvas");
-              sourceCanvas.width = image.naturalWidth || image.width;
-              sourceCanvas.height = image.naturalHeight || image.height;
-
-              const sourceContext = sourceCanvas.getContext("2d", { willReadFrequently: true });
-              sourceContext.drawImage(image, 0, 0);
-
-              const bounds = getOpaqueBounds(
-                sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height),
-              );
-
-              if (!bounds) {
-                return sourceUrl;
-              }
-
-              const padding = Math.max(2, Math.round(Math.max(bounds.width, bounds.height) * 0.012));
-              const trimmedCanvas = document.createElement("canvas");
-              trimmedCanvas.width = bounds.width + padding * 2;
-              trimmedCanvas.height = bounds.height + padding * 2;
-
-              const trimmedContext = trimmedCanvas.getContext("2d");
-              trimmedContext.drawImage(
-                sourceCanvas,
-                bounds.left,
-                bounds.top,
-                bounds.width,
-                bounds.height,
-                padding,
-                padding,
-                bounds.width,
-                bounds.height,
-              );
-
-              return trimmedCanvas.toDataURL("image/png");
-            } finally {
-              URL.revokeObjectURL(objectUrl);
-            }
-          } catch (error) {
-            console.warn("Shelfmark: Could not trim media artwork, falling back to the original file.", error);
-            return sourceUrl;
-          }
-        })(),
-      );
-    }
-
-    return trimmedMediaArtworkCache.get(sourceUrl);
   }
 
   function getCaseDimensions(game) {
@@ -450,6 +436,459 @@
     };
   }
 
+  /* ========================================
+     Pictures
+  ======================================== */
+
+  function loadImageFromSource(source) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("Could not load an image for the 3D viewer."));
+      image.src = source;
+    });
+  }
+
+  function getOpaqueBounds({ data, width, height }) {
+    let left = width;
+    let top = height;
+    let right = -1;
+    let bottom = -1;
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (data[(y * width + x) * 4 + 3] <= 8) {
+          continue;
+        }
+
+        if (x < left) left = x;
+        if (y < top) top = y;
+        if (x > right) right = x;
+        if (y > bottom) bottom = y;
+      }
+    }
+
+    return right < left || bottom < top
+      ? null
+      : { left, top, width: right - left + 1, height: bottom - top + 1 };
+  }
+
+  /* Media photos are cropped to a shape, so drop the empty space around it. */
+  function trimPicture(image) {
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+
+    const bounds = getOpaqueBounds(context.getImageData(0, 0, canvas.width, canvas.height));
+
+    if (!bounds) {
+      return image;
+    }
+
+    const trimmed = document.createElement("canvas");
+    trimmed.width = bounds.width;
+    trimmed.height = bounds.height;
+    trimmed.getContext("2d").drawImage(canvas, -bounds.left, -bounds.top);
+    return trimmed;
+  }
+
+  async function loadPicture(url, trim) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`Image request failed with status ${response.status}`);
+    }
+
+    const objectUrl = URL.createObjectURL(await response.blob());
+
+    try {
+      const image = await loadImageFromSource(objectUrl);
+      return trim ? trimPicture(image) : image;
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  function getOutline(shape) {
+    if (!MEDIA_SILHOUETTES[shape]) {
+      return Promise.resolve(null);
+    }
+
+    if (!outlineCache.has(shape)) {
+      outlineCache.set(
+        shape,
+        loadImageFromSource(MEDIA_SILHOUETTES[shape])
+          .then((image) => rendererLibrary.traceOutline(image))
+          .catch((error) => {
+            console.warn("Shelfmark: Could not read a media outline.", error);
+            outlineCache.delete(shape);
+            return null;
+          }),
+      );
+    }
+
+    return outlineCache.get(shape);
+  }
+
+  /* ========================================
+     Colours and faces without a photo
+  ======================================== */
+
+  function toRgb(color, fallback) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    context.fillStyle = fallback;
+    context.fillStyle = color || fallback;
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map((value) => value / 255);
+  }
+
+  function shadeColor(color, amount) {
+    return color.map((value) => value * amount);
+  }
+
+  function createFaceCanvas(width, height) {
+    const canvas = document.createElement("canvas");
+    const scale = 1024 / Math.max(width, height);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    return canvas;
+  }
+
+  function drawPlaceholder(dimensions, color, title, note, middle = 0.5) {
+    const canvas = createFaceCanvas(dimensions.width, dimensions.height);
+    const context = canvas.getContext("2d");
+    const isLight = color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11 > 0.55;
+    const family = getComputedStyle(document.body).fontFamily;
+    const maxWidth = canvas.width * 0.72;
+    const size = Math.round(
+      Math.min(canvas.width, canvas.height) * (middle === 0.5 ? 0.1 : 0.07),
+    );
+    const lines = [];
+
+    context.font = `700 ${size}px ${family}`;
+
+    title.split(/\s+/).forEach((word) => {
+      const joined = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+
+      if (lines.length && context.measureText(joined).width <= maxWidth) {
+        lines[lines.length - 1] = joined;
+      } else {
+        lines.push(word);
+      }
+    });
+
+    if (lines.length > 3) {
+      lines.length = 3;
+      lines[2] += "…";
+    }
+
+    context.fillStyle = isLight ? "#17201d" : "#ffffff";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+
+    const start = canvas.height * middle - (lines.length * size * 1.15) / 2;
+
+    lines.forEach((line, index) => {
+      context.fillText(line, canvas.width / 2, start + index * size * 1.15, canvas.width * 0.8);
+    });
+
+    context.font = `500 ${Math.round(size * 0.58)}px ${family}`;
+    context.globalAlpha = 0.8;
+    context.fillText(
+      note,
+      canvas.width / 2,
+      start + lines.length * size * 1.15 + size * 0.2,
+      canvas.width * 0.8,
+    );
+
+    return canvas;
+  }
+
+  function drawSpine({ depth, height }, color, title) {
+    const canvas = createFaceCanvas(depth, height);
+    const context = canvas.getContext("2d");
+    const isLight = color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11 > 0.55;
+
+    context.translate(canvas.width / 2, canvas.height * 0.08);
+    context.rotate(Math.PI / 2);
+    context.fillStyle = isLight ? "#17201d" : "#ffffff";
+    context.font = `700 ${Math.round(canvas.width * 0.5)}px ${getComputedStyle(document.body).fontFamily}`;
+    context.textBaseline = "middle";
+    context.fillText(title, 0, 0, canvas.height * 0.84);
+    return canvas;
+  }
+
+  /* Backs are never photographed, so draw what the real thing has there. */
+  function drawMediaBack(dimensions) {
+    const { shape } = dimensions.definition;
+    const canvas = createFaceCanvas(dimensions.width, dimensions.height);
+    const context = canvas.getContext("2d");
+    const { width, height } = canvas;
+
+    if (shape === "umd") {
+      const silver = context.createLinearGradient(0, 0, width, height);
+      silver.addColorStop(0, "#aeb6bb");
+      silver.addColorStop(0.45, "#f1f4f5");
+      silver.addColorStop(0.6, "#c9c2d6");
+      silver.addColorStop(1, "#9fb3b5");
+
+      context.fillStyle = silver;
+      context.beginPath();
+      context.roundRect?.(width * 0.4, height * 0.62, width * 0.2, height * 0.27, width * 0.03);
+      context.fill();
+      context.beginPath();
+      context.arc(width / 2, height / 2, width * 0.15, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#5d6264";
+      context.beginPath();
+      context.arc(width / 2, height / 2, width * 0.085, 0, Math.PI * 2);
+      context.fill();
+      return canvas;
+    }
+
+    if (["ds-card", "3ds-card", "switch-card", "vita-card"].includes(shape)) {
+      const pins = 9;
+      const area = width * 0.72;
+      const step = area / pins;
+
+      context.fillStyle = "#d3ab52";
+
+      for (let pin = 0; pin < pins; pin += 1) {
+        context.fillRect(
+          (width - area) / 2 + pin * step + step * 0.14,
+          height * 0.8,
+          step * 0.72,
+          height * 0.13,
+        );
+      }
+
+      return canvas;
+    }
+
+    return null;
+  }
+
+  /* ========================================
+     Building the scene
+  ======================================== */
+
+  /* The average colour along the edge of a picture. */
+  function getEdgeColor(picture) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const width = picture.naturalWidth || picture.width;
+    const height = picture.naturalHeight || picture.height;
+    const strip = Math.max(1, Math.round(width * 0.04));
+    context.imageSmoothingQuality = "high";
+    context.drawImage(picture, width - strip, 0, strip, height, 0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map((value) => value / 255);
+  }
+
+  async function preparePicture(name, part, url, trim, sceneId, onReady) {
+    if (!url) {
+      return;
+    }
+
+    try {
+      const picture = await loadPicture(url, trim);
+
+      if (sceneId === activeSceneId && renderer) {
+        renderer.setPicture(name, part, picture);
+        onReady?.(picture);
+        requestRender();
+      }
+    } catch (error) {
+      console.warn("Shelfmark: Could not show a photo in the 3D viewer.", error);
+    }
+  }
+
+  function buildCase({ item, game, images }, sceneId) {
+    const color = toRgb(window.ShelfmarkUI?.platformColor(game.platform), CASE_COLOR);
+    const title = item.title || "Untitled";
+    const { caseFormat, width, height, depth } = activeCaseDimensions;
+    const isCarton = caseFormat === "custom" && CARTON_PLATFORMS.test(game.platform || "");
+    const style = isCarton ? CASE_STYLES.carton : CASE_STYLES[caseFormat] || KEEP_CASE;
+    const plastic = toRgb(
+      PLASTIC_COLORS.find(([pattern]) => pattern.test(game.platform || ""))?.[1],
+      PLASTIC_COLOR,
+    );
+    const shell = isCarton ? color : plastic;
+    const sleeve = isCarton ? { gloss: 0.06, sheen: 0 } : { gloss: 0.16, sheen: 0.8 };
+
+    renderer.setObject(
+      "case",
+      {
+        width,
+        height,
+        depth,
+        style,
+      },
+      {
+        front: { color, ...sleeve },
+        back: { color, ...sleeve },
+        spine: { color, ...sleeve },
+        edge: { color: shell, gloss: isCarton ? 0.04 : 0.4, sheen: isCarton ? 0 : 1 },
+        seam: { color: shadeColor(shell, 0.42), gloss: 0 },
+        line: { color: shadeColor(shell, isCarton ? 1 : 0.6), gloss: 0 },
+      },
+    );
+
+    [
+      ["front", "front", "No front photo"],
+      ["back", "back", "No back photo"],
+      ["spine", "side", ""],
+    ].forEach(([part, type, note]) => {
+      const url = getImage(images, type)?.signedUrl;
+
+      if (url) {
+        /* Boxes are printed all round, so carry the cover's colour over. */
+        const onReady =
+          isCarton && part === "front"
+            ? (picture) => {
+                const printed = getEdgeColor(picture);
+                renderer.setColor("case", "edge", printed);
+                renderer.setColor("case", "line", printed);
+                renderer.setColor("case", "seam", shadeColor(printed, 0.5));
+              }
+            : null;
+
+        preparePicture("case", part, url, false, sceneId, onReady);
+      } else if (note) {
+        renderer.setPicture(
+          "case",
+          part,
+          drawPlaceholder(activeCaseDimensions, color, title, note),
+        );
+      } else {
+        renderer.setPicture("case", part, drawSpine(activeCaseDimensions, color, title));
+      }
+    });
+  }
+
+  async function buildMedia({ item, game, images }, sceneId) {
+    const dimensions = activeMediaDimensions;
+    const { definition, width, height, depth } = dimensions;
+    const isDisc = definition.shape === "disc";
+    const traced = isDisc ? null : await getOutline(definition.shape);
+
+    if (sceneId !== activeSceneId || !renderer) {
+      return;
+    }
+
+    const color = toRgb(isDisc ? DISC_COLOR : MEDIA_COLORS[definition.shape], MEDIA_COLOR);
+    const holeRadius = (width / 2) * (Number(definition.holeRatio) || 0);
+    let outline = rendererLibrary.rectangleOutline(width, height, Math.min(width, height) * 0.05);
+
+    if (isDisc) {
+      outline = rendererLibrary.circleOutline(width / 2);
+    } else if (traced) {
+      outline = traced.map(([x, y]) => [x * width, y * height]);
+    }
+
+    renderer.setObject(
+      "media",
+      {
+        outline,
+        hole: isDisc && holeRadius > 0 ? rendererLibrary.circleOutline(holeRadius) : null,
+        width,
+        height,
+        depth,
+      },
+      {
+        front: { color, gloss: isDisc ? 0.24 : 0.1 },
+        back: { color, gloss: isDisc ? 0.5 : 0.1, mirror: isDisc },
+        edge: { color: shadeColor(color, 0.9), gloss: isDisc ? 0.4 : 0.1 },
+      },
+    );
+
+    const url = getMediaImage(images, game.media_type)?.signedUrl;
+    const back = isDisc ? null : drawMediaBack(dimensions);
+
+    if (back) {
+      renderer.setPicture("media", "back", back);
+    }
+
+    if (url) {
+      preparePicture("media", "front", url, true, sceneId);
+    } else {
+      renderer.setPicture(
+        "media",
+        "front",
+        /* On a disc the text sits above the hole. */
+        drawPlaceholder(
+          dimensions,
+          color,
+          item.title || "Untitled",
+          "No photo",
+          isDisc ? 0.24 : 0.5,
+        ),
+      );
+    }
+
+    requestRender();
+  }
+
+  function buildScene() {
+    if (!renderer || !activeRecord) {
+      return;
+    }
+
+    activeSceneId += 1;
+    renderer.clear();
+
+    if (activeCaseDimensions) {
+      buildCase(activeRecord, activeSceneId);
+    }
+
+    if (activeMediaDimensions) {
+      buildMedia(activeRecord, activeSceneId).catch((error) => {
+        console.error("Shelfmark: Could not build the media in the 3D viewer.", error);
+      });
+    }
+  }
+
+  function startRenderer() {
+    renderer = rendererLibrary.create(canvas);
+    modal.classList.toggle("is-flat", !renderer);
+  }
+
+  /* Without WebGL the photos are still worth seeing. */
+  function showFlatPictures({ game, images }) {
+    flatElement.replaceChildren();
+
+    const pictures = [
+      ["Front", getImage(images, "front")],
+      ["Back", getImage(images, "back")],
+      [activeMediaDimensions?.label || "Media", getMediaImage(images, game.media_type)],
+    ].filter(([, picture]) => picture?.signedUrl);
+
+    const note = document.createElement("p");
+    note.textContent = pictures.length
+      ? "This browser can't show 3D, so here are the photos instead."
+      : "This browser can't show 3D, and this game has no photos yet.";
+    flatElement.appendChild(note);
+
+    pictures.forEach(([label, picture]) => {
+      const image = document.createElement("img");
+      image.src = picture.signedUrl;
+      image.alt = label;
+      flatElement.appendChild(image);
+    });
+  }
+
+  /* ========================================
+     Dialog
+  ======================================== */
+
   function createModal() {
     if (modal) {
       return;
@@ -459,7 +898,6 @@
     modal.className = "case-viewer-modal";
     modal.id = "case-viewer-modal";
     modal.hidden = true;
-    modal.setAttribute("aria-hidden", "true");
 
     modal.innerHTML = `
       <section
@@ -471,17 +909,11 @@
       >
         <header class="case-viewer-header">
           <div class="case-viewer-heading">
-            <p class="case-viewer-eyebrow">PHYSICAL VIEW</p>
             <h2 id="case-viewer-title">Physical copy</h2>
             <p id="case-viewer-subtitle"></p>
           </div>
 
-          <button
-            type="button"
-            class="case-viewer-close"
-            aria-label="Close physical 3D viewer"
-            title="Close"
-          >
+          <button type="button" class="case-viewer-close" aria-label="Close 3D viewer" title="Close">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12"></path>
               <path d="M18 6L6 18"></path>
@@ -489,537 +921,666 @@
           </button>
         </header>
 
-        <div
-          class="case-viewer-stage"
-          tabindex="0"
-          aria-label="Interactive physical game viewer. Select the case or media, then drag to rotate. Scroll to zoom."
-        >
-          <div class="case-viewer-scene">
-            <div class="case-viewer-world">
-              <div class="case-viewer-object case-viewer-case-object" data-viewer-object="case">
-                <span class="case-viewer-object-label">CASE</span>
-                <div class="case-viewer-model" aria-hidden="true">
-                  <div class="case-viewer-face case-viewer-face-front" data-case-face="front"></div>
-                  <div class="case-viewer-face case-viewer-face-back" data-case-face="back"></div>
-                  <div class="case-viewer-face case-viewer-face-spine" data-case-face="side"></div>
-                  <div class="case-viewer-face case-viewer-face-edge"></div>
-                  <div class="case-viewer-face case-viewer-face-top"></div>
-                  <div class="case-viewer-face case-viewer-face-bottom"></div>
-                </div>
-              </div>
-
-              <div class="case-viewer-object case-viewer-media-object" data-viewer-object="media">
-                <span class="case-viewer-object-label" data-media-object-label>MEDIA</span>
-                <div class="case-viewer-media-model" aria-hidden="true">
-                  <div class="case-viewer-media-depth-stack" data-media-depth-stack></div>
-                  <div class="case-viewer-media-face case-viewer-media-front" data-media-face="front"></div>
-                  <div class="case-viewer-media-face case-viewer-media-back" data-media-face="back"></div>
-                </div>
-              </div>
-            </div>
+        <div class="case-viewer-stage-area">
+          <div
+            class="case-viewer-stage"
+            tabindex="0"
+            role="group"
+            aria-label="3D view. Use the arrow keys to turn, plus and minus to zoom, and 0 to reset."
+          >
+            <canvas class="case-viewer-canvas" aria-hidden="true"></canvas>
+            <div class="case-viewer-flat"></div>
+            <p class="case-viewer-hint" aria-hidden="true"></p>
           </div>
 
-          <p class="case-viewer-hint">Select an object · Drag to rotate · Scroll to zoom</p>
-        </div>
-
-        <div class="case-viewer-toolbar" aria-label="Physical viewer controls">
-          <div class="case-viewer-object-tabs" aria-label="Object to rotate">
-            <button type="button" data-viewer-target="case">Case</button>
-            <button type="button" data-viewer-target="media">Media</button>
-          </div>
-
-          <div class="case-viewer-control-group">
-            <button type="button" data-case-control="left" aria-label="Rotate left" title="Rotate left">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"></path></svg>
-            </button>
-            <button type="button" data-case-control="right" aria-label="Rotate right" title="Rotate right">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6.5 5.5 5.5-5.5 5.5"></path></svg>
-            </button>
-            <button type="button" data-case-control="up" aria-label="Tilt up" title="Tilt up">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 14.5 5.5-5.5 5.5 5.5"></path></svg>
-            </button>
-            <button type="button" data-case-control="down" aria-label="Tilt down" title="Tilt down">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"></path></svg>
-            </button>
-          </div>
-
-          <div class="case-viewer-control-group case-viewer-zoom-controls">
-            <button type="button" data-case-control="zoom-out" aria-label="Zoom out" title="Zoom out">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"></path></svg>
-            </button>
+          <div class="case-viewer-zoom" role="group" aria-label="Zoom">
             <button type="button" data-case-control="zoom-in" aria-label="Zoom in" title="Zoom in">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12"></path><path d="M6 12h12"></path></svg>
             </button>
-            <button type="button" class="case-viewer-reset" data-case-control="reset">Reset view</button>
+            <button type="button" data-case-control="zoom-out" aria-label="Zoom out" title="Zoom out">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"></path></svg>
+            </button>
+          </div>
+
+          <button type="button" class="case-viewer-reset" data-case-control="reset">Reset view</button>
+        </div>
+
+        <div class="case-viewer-toolbar">
+          <div class="case-viewer-segments" role="group" aria-label="Show" data-viewer-modes>
+            <button type="button" data-viewer-mode="case">Case</button>
+            <button type="button" data-viewer-mode="both">Both</button>
+            <button type="button" data-viewer-mode="media">Media</button>
+          </div>
+
+          <div class="case-viewer-turn" role="group" aria-label="Turn">
+            <button type="button" class="case-viewer-turn-step" data-case-control="left" aria-label="Turn left" title="Turn left">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1"></path><path d="M5 4.5v4h4"></path></svg>
+            </button>
+
+            <div class="case-viewer-segments">
+              <button type="button" data-viewer-side="front">Front</button>
+              <button type="button" data-viewer-side="side">Spine</button>
+              <button type="button" data-viewer-side="back">Back</button>
+            </div>
+
+            <button type="button" class="case-viewer-turn-step" data-case-control="right" aria-label="Turn right" title="Turn right">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1"></path><path d="M19 4.5v4h-4"></path></svg>
+            </button>
           </div>
         </div>
 
-        <footer class="case-viewer-footer">
-          <div>
-            <span class="case-viewer-format" id="case-viewer-dimensions"></span>
-            <span class="case-viewer-reference-note">Case and media share one physical scale. Uploaded artwork fills the recorded face.</span>
-          </div>
-          <output class="case-viewer-status" aria-live="polite"></output>
-        </footer>
+        <footer class="case-viewer-footer" id="case-viewer-dimensions"></footer>
+        <p class="visually-hidden" aria-live="polite" data-viewer-status></p>
       </section>
     `;
 
     document.body.appendChild(modal);
 
     stage = modal.querySelector(".case-viewer-stage");
-    scene = modal.querySelector(".case-viewer-scene");
-    world = modal.querySelector(".case-viewer-world");
-    caseObject = modal.querySelector(".case-viewer-case-object");
-    caseModel = modal.querySelector(".case-viewer-model");
-    mediaObject = modal.querySelector(".case-viewer-media-object");
-    mediaModel = modal.querySelector(".case-viewer-media-model");
-    mediaDepthStack = modal.querySelector("[data-media-depth-stack]");
-    closeButton = modal.querySelector(".case-viewer-close");
+    canvas = modal.querySelector(".case-viewer-canvas");
+    flatElement = modal.querySelector(".case-viewer-flat");
+    hintElement = modal.querySelector(".case-viewer-hint");
+    resetButton = modal.querySelector(".case-viewer-reset");
+    modesElement = modal.querySelector("[data-viewer-modes]");
     titleElement = modal.querySelector("#case-viewer-title");
     subtitleElement = modal.querySelector("#case-viewer-subtitle");
     dimensionsElement = modal.querySelector("#case-viewer-dimensions");
-    referenceElement = modal.querySelector(".case-viewer-reference-note");
-    statusElement = modal.querySelector(".case-viewer-status");
-    hintElement = modal.querySelector(".case-viewer-hint");
-    caseTargetButton = modal.querySelector('[data-viewer-target="case"]');
-    mediaTargetButton = modal.querySelector('[data-viewer-target="media"]');
+    statusElement = modal.querySelector("[data-viewer-status]");
 
-    closeButton?.addEventListener("click", close);
+    startRenderer();
 
+    canvas.addEventListener("webglcontextlost", (event) => {
+      event.preventDefault();
+      stopRendering();
+      renderer = null;
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      startRenderer();
+      buildScene();
+      updateLayout();
+    });
+
+    modal.querySelector(".case-viewer-close").addEventListener("click", close);
     modal.addEventListener("click", (event) => {
       if (event.target === modal) {
         close();
       }
     });
 
-    modal.querySelectorAll("[data-viewer-target]").forEach((button) => {
-      button.addEventListener("click", () => {
-        setActiveObject(button.dataset.viewerTarget);
-        stage?.focus();
-      });
+    modal.querySelectorAll("[data-viewer-mode]").forEach((button) => {
+      button.addEventListener("click", () => setMode(button.dataset.viewerMode));
     });
-
-    modal.querySelectorAll("[data-viewer-object]").forEach((object) => {
-      object.addEventListener("pointerdown", () => {
-        setActiveObject(object.dataset.viewerObject);
-      });
+    modal.querySelectorAll("[data-viewer-side]").forEach((button) => {
+      button.addEventListener("click", () => showSide(button.dataset.viewerSide));
     });
-
-    stage?.addEventListener("pointerdown", startDragging);
-    stage?.addEventListener("pointermove", drag);
-    stage?.addEventListener("pointerup", stopDragging);
-    stage?.addEventListener("pointercancel", stopDragging);
-
-    stage?.addEventListener(
-      "wheel",
-      (event) => {
-        if (modal.hidden) {
-          return;
-        }
-
-        event.preventDefault();
-        zoom = clamp(zoom - event.deltaY * 0.0012, MIN_ZOOM, MAX_ZOOM);
-        updateTransforms();
-      },
-      { passive: false },
-    );
-
     modal.querySelectorAll("[data-case-control]").forEach((button) => {
-      button.addEventListener("click", () => {
-        applyControl(button.dataset.caseControl);
-      });
+      button.addEventListener("click", () => applyControl(button.dataset.caseControl));
     });
+
+    stage.addEventListener("pointerdown", startDragging);
+    stage.addEventListener("pointermove", drag);
+    stage.addEventListener("pointerup", stopDragging);
+    stage.addEventListener("pointercancel", stopDragging);
+    stage.addEventListener("wheel", handleWheel, { passive: false });
 
     document.addEventListener("keydown", handleKeydown);
-    window.addEventListener("resize", updatePhysicalLayout);
+    new ResizeObserver(updateLayout).observe(stage);
   }
 
-  function setFaceImage(faceType, imageRecord, alt) {
-    const face = caseModel?.querySelector(`[data-case-face="${faceType}"]`);
+  /* ========================================
+     Layout: what is shown, and how large
+  ======================================== */
 
-    if (!face) {
+  function getVisibleNames() {
+    return mode === "both" ? ["case", "media"] : [mode];
+  }
+
+  function updateLayout() {
+    if (!activeRecord || !renderer || modal.hidden) {
       return;
     }
 
-    face.innerHTML = "";
-    face.classList.toggle("has-artwork", Boolean(imageRecord?.signedUrl));
+    stageWidth = stage.clientWidth;
+    stageHeight = stage.clientHeight;
 
-    if (!imageRecord?.signedUrl) {
-      if (faceType !== "side") {
-        const mark = document.createElement("span");
-        mark.className = "case-viewer-face-mark";
-        mark.textContent = "S";
-        face.appendChild(mark);
+    if (!stageWidth || !stageHeight) {
+      return;
+    }
+
+    const sizes = { case: activeCaseDimensions, media: activeMediaDimensions };
+    const names = getVisibleNames();
+    const gap = names.length > 1 ? OBJECT_GAP_MM : 0;
+    const width = names.reduce((sum, name) => sum + sizes[name].width, gap);
+    const height = Math.max(...names.map((name) => sizes[name].height));
+    const fit = Math.min((stageHeight * 0.76) / height, (stageWidth * 0.8) / width);
+
+    contentWidth = width * fit;
+    contentHeight = height * fit;
+
+    ["case", "media"].forEach((name) => {
+      const isVisible = names.includes(name);
+      const side = name === "case" ? -1 : 1;
+      let x = 0;
+
+      if (names.length > 1) {
+        x = side * ((width - sizes[name].width) / 2) * fit;
+      } else if (!isVisible) {
+        x = side * stageWidth * 0.5;
       }
-      return;
-    }
 
-    const image = document.createElement("img");
-    image.className = "case-viewer-artwork";
-    image.src = imageRecord.signedUrl;
-    image.alt = alt;
-    image.decoding = "async";
-    image.draggable = false;
-
-    face.appendChild(image);
-  }
-
-  function getMediaShapeClass(shape) {
-    return `case-viewer-media-shape-${shape || "rounded"}`;
-  }
-
-  function clearMediaShapeClasses(element) {
-    if (!element) {
-      return;
-    }
-
-    [...element.classList].forEach((className) => {
-      if (className.startsWith("case-viewer-media-shape-")) {
-        element.classList.remove(className);
-      }
+      layout[name] = { x, size: isVisible ? fit : 0 };
     });
+
+    renderer.resize(stageWidth, stageHeight);
+    updateView();
+
+    /* Resizing clears the canvas, so repaint before the next frame. */
+    paint();
   }
 
-  function getMediaMaskPath(shape) {
-    return MEDIA_SILHOUETTE_MASKS[shape] || "";
-  }
+  function setMode(next, { announce = true } = {}) {
+    const available = {
+      case: Boolean(activeCaseDimensions),
+      media: Boolean(activeMediaDimensions),
+      both: Boolean(activeCaseDimensions && activeMediaDimensions),
+    };
 
-  function buildMediaDepthLayers(shape, maskPath, isOpticalDisc) {
-    if (!mediaDepthStack) {
-      return;
+    if (!available[next]) {
+      next = available.case ? "case" : "media";
     }
 
-    mediaDepthStack.innerHTML = "";
+    mode = next;
+    view = { zoom: 1, x: 0, y: 0 };
+    stopGliding();
 
-    const layerCount = isOpticalDisc ? 5 : 9;
-
-    for (let index = 1; index <= layerCount; index += 1) {
-      const fraction = -0.5 + index / (layerCount + 1);
-      const layer = document.createElement("span");
-
-      layer.className = `case-viewer-media-depth-layer ${getMediaShapeClass(shape)}`;
-      layer.dataset.depthFraction = String(fraction);
-
-      if (maskPath) {
-        layer.classList.add("case-viewer-media-uses-mask");
-        layer.style.setProperty("--media-mask-image", `url("${maskPath}")`);
-      }
-
-      if (isOpticalDisc) {
-        layer.classList.add("is-optical-disc");
-      }
-
-      mediaDepthStack.appendChild(layer);
+    if (available.both && (appSettings?.get?.("viewerDefault") || "last") === "last") {
+      storeLastMode(mode);
     }
-  }
 
-  function updateMediaDepthLayerPositions(depthPx) {
-    mediaDepthStack?.querySelectorAll("[data-depth-fraction]").forEach((layer) => {
-      const fraction = Number(layer.dataset.depthFraction) || 0;
-      layer.style.transform = `translateZ(${depthPx * fraction}px)`;
+    modesElement.hidden = !available.both;
+    modesElement.querySelectorAll("button").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.viewerMode === mode));
     });
-  }
+    modal.querySelector('[data-viewer-side="side"]').textContent =
+      mode === "media" ? "Side" : "Spine";
 
-  async function setMediaArtwork(record, mediaDimensions) {
-    const front = mediaModel?.querySelector('[data-media-face="front"]');
-    const back = mediaModel?.querySelector('[data-media-face="back"]');
-    const label = modal?.querySelector("[data-media-object-label]");
+    updateLayout();
 
-    if (!front || !back || !mediaDimensions) {
-      return;
-    }
-
-    const { item, game, images } = record;
-    const imageRecord = getMediaImage(images, game.media_type);
-    const shape = mediaDimensions.definition?.shape || "rounded";
-    const shapeClass = getMediaShapeClass(shape);
-    const maskPath = getMediaMaskPath(shape);
-    const isOpticalDisc = shape === "disc";
-
-    clearMediaShapeClasses(front);
-    clearMediaShapeClasses(back);
-
-    front.classList.add(shapeClass);
-    back.classList.add(shapeClass);
-    front.classList.toggle("has-artwork", Boolean(imageRecord?.signedUrl));
-    front.classList.toggle("case-viewer-media-uses-mask", Boolean(maskPath));
-    back.classList.toggle("case-viewer-media-uses-mask", Boolean(maskPath));
-    front.classList.toggle("is-optical-disc", isOpticalDisc);
-    back.classList.toggle("is-optical-disc", isOpticalDisc);
-
-    if (maskPath) {
-      front.style.setProperty("--media-mask-image", `url("${maskPath}")`);
-      back.style.setProperty("--media-mask-image", `url("${maskPath}")`);
-    } else {
-      front.style.removeProperty("--media-mask-image");
-      back.style.removeProperty("--media-mask-image");
-    }
-
-    const holeRatio = Number(mediaDimensions.definition?.holeRatio) || 0;
-    mediaModel?.style.setProperty("--media-hole-ratio", `${holeRatio * 100}%`);
-
-    buildMediaDepthLayers(shape, maskPath, isOpticalDisc);
-
-    front.innerHTML = "";
-    back.innerHTML = "";
-
-    if (imageRecord?.signedUrl) {
-      const imageSource = await getTrimmedMediaArtworkUrl(imageRecord.signedUrl);
-
-      if (activeRecord !== record || !front.isConnected) {
-        return;
-      }
-
-      const image = document.createElement("img");
-      image.className = "case-viewer-media-artwork";
-      image.src = imageSource;
-      image.alt = `${item.title || "Game"} ${mediaDimensions.label}`;
-      image.decoding = "async";
-      image.draggable = false;
-      front.appendChild(image);
-    } else {
-      const mark = document.createElement("span");
-      mark.className = "case-viewer-media-placeholder-mark";
-      mark.textContent = game.media_type === "disc" ? "DISC" : "CART";
-      front.appendChild(mark);
-    }
-
-    if (!isOpticalDisc) {
-      const backMark = document.createElement("span");
-      backMark.className = "case-viewer-media-back-mark";
-      backMark.textContent = "S";
-      back.appendChild(backMark);
-    }
-
-    if (label) {
-      label.textContent = mediaDimensions.label.toUpperCase();
+    if (announce) {
+      statusElement.textContent = `Showing ${
+        mode === "both" ? "case and media" : getObjectLabel(mode)
+      }`;
     }
   }
 
-  function updatePhysicalLayout() {
-    if (!activeRecord || !stage || !world) {
-      return;
-    }
+  function getObjectLabel(name) {
+    return name === "case" ? "case" : activeMediaDimensions?.label || "media";
+  }
 
-    const hasCase = Boolean(activeCaseDimensions);
-    const hasMedia = Boolean(activeMediaDimensions);
+  /* ========================================
+     View: turning, zooming and moving
+  ======================================== */
 
-    if (!hasCase && !hasMedia) {
-      return;
-    }
+  function clampView() {
+    view.zoom = clamp(view.zoom, MIN_ZOOM, MAX_ZOOM);
 
-    const stageRect = stage.getBoundingClientRect();
-    const availableHeight = Math.max(210, Math.min(410, stageRect.height * 0.7));
-    const availableWidth = Math.max(250, stageRect.width * 0.76);
+    const reachX = Math.max(0, (contentWidth * view.zoom - stageWidth * 0.82) / 2);
+    const reachY = Math.max(0, (contentHeight * view.zoom - stageHeight * 0.78) / 2);
 
-    const physicalGapMm = hasCase && hasMedia ? 28 : 0;
-    const totalWidthMm =
-      (hasCase ? activeCaseDimensions.width : 0) +
-      (hasMedia ? activeMediaDimensions.width : 0) +
-      physicalGapMm;
-    const maxHeightMm = Math.max(
-      hasCase ? activeCaseDimensions.height : 0,
-      hasMedia ? activeMediaDimensions.height : 0,
-    );
+    view.x = clamp(view.x, -reachX, reachX);
+    view.y = clamp(view.y, -reachY, reachY);
+  }
 
-    const scale = Math.min(
-      availableHeight / Math.max(1, maxHeightMm),
-      availableWidth / Math.max(1, totalWidthMm),
-    );
+  /* Keep the spot under the finger or mouse in place while zooming. */
+  function zoomAt(factor, point = { x: 0, y: 0 }) {
+    const next = clamp(view.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+    const change = next / view.zoom;
 
-    if (hasCase && caseObject && caseModel) {
-      const widthPx = activeCaseDimensions.width * scale;
-      const heightPx = activeCaseDimensions.height * scale;
-      const depthPx = Math.max(1.5, activeCaseDimensions.depth * scale);
+    view = {
+      zoom: next,
+      x: point.x - (point.x - view.x) * change,
+      y: point.y - (point.y - view.y) * change,
+    };
+    updateView();
+  }
 
-      caseObject.style.width = `${widthPx}px`;
-      caseObject.style.height = `${heightPx}px`;
-      caseModel.style.setProperty("--case-3d-width", `${widthPx}px`);
-      caseModel.style.setProperty("--case-3d-height", `${heightPx}px`);
-      caseModel.style.setProperty("--case-3d-depth", `${depthPx}px`);
-    }
-
-    if (hasMedia && mediaObject && mediaModel) {
-      const widthPx = activeMediaDimensions.width * scale;
-      const heightPx = activeMediaDimensions.height * scale;
-      const depthPx = Math.max(1, activeMediaDimensions.depth * scale);
-
-      mediaObject.style.width = `${widthPx}px`;
-      mediaObject.style.height = `${heightPx}px`;
-      mediaModel.style.setProperty("--media-3d-width", `${widthPx}px`);
-      mediaModel.style.setProperty("--media-3d-height", `${heightPx}px`);
-      mediaModel.style.setProperty("--media-3d-depth", `${depthPx}px`);
-      updateMediaDepthLayerPositions(depthPx);
-    }
-
-    world.style.setProperty(
-      "--viewer-object-gap",
-      `${Math.max(22, physicalGapMm * scale)}px`,
+  function isFacing(rotation, side) {
+    return (
+      Math.abs(rotation.x - SIDES[side].x) < 4 &&
+      Math.abs(normalizeAngle(rotation.y - SIDES[side].y)) < 4
     );
   }
 
-  function setActiveObject(next) {
-    const canUseCase = Boolean(activeCaseDimensions && caseObject && !caseObject.hidden);
-    const canUseMedia = Boolean(activeMediaDimensions && mediaObject && !mediaObject.hidden);
+  function updateView() {
+    ["case", "media"].forEach((name) => {
+      rotations[name].x = clamp(rotations[name].x, -MAX_TILT, MAX_TILT);
+    });
+    clampView();
 
-    if (next === "case" && !canUseCase) {
-      next = canUseMedia ? "media" : "case";
+    const names = getVisibleNames();
+
+    modal.querySelectorAll("[data-viewer-side]").forEach((button) => {
+      const isCurrent = names.every((name) =>
+        isFacing(rotations[name], button.dataset.viewerSide),
+      );
+      button.setAttribute("aria-pressed", String(isCurrent));
+    });
+
+    const isHome =
+      view.zoom === 1 &&
+      names.every(
+        (name) =>
+          Math.abs(rotations[name].x - HOME[name].x) < 1 &&
+          Math.abs(normalizeAngle(rotations[name].y - HOME[name].y)) < 1,
+      );
+
+    /* Keep focus in the dialog when the button hides itself. */
+    if (isHome && document.activeElement === resetButton) {
+      stage.focus({ preventScroll: true });
     }
 
-    if (next === "media" && !canUseMedia) {
-      next = canUseCase ? "case" : "media";
-    }
-
-    activeObject = next;
-
-    if ((appSettings?.get?.("viewerDefault") || "last") === "last") {
-      storeLastViewerObject(activeObject);
-    }
-
-    caseObject?.classList.toggle("is-active", activeObject === "case");
-    mediaObject?.classList.toggle("is-active", activeObject === "media");
-    caseTargetButton?.classList.toggle("is-active", activeObject === "case");
-    mediaTargetButton?.classList.toggle("is-active", activeObject === "media");
-    caseTargetButton?.setAttribute("aria-pressed", String(activeObject === "case"));
-    mediaTargetButton?.setAttribute("aria-pressed", String(activeObject === "media"));
-
-    if (hintElement) {
-      const targetLabel = activeObject === "case" ? "case" : (activeMediaDimensions?.label || "media").toLowerCase();
-      hintElement.textContent = `Rotating ${targetLabel} · Drag to rotate · Scroll to zoom`;
-    }
-
-    updateStatus();
+    resetButton.hidden = isHome;
+    modal.querySelector('[data-case-control="zoom-in"]').disabled = view.zoom >= MAX_ZOOM;
+    modal.querySelector('[data-case-control="zoom-out"]').disabled = view.zoom <= MIN_ZOOM;
+    requestRender();
   }
 
-  function updateStatus() {
-    if (!statusElement) {
-      return;
-    }
-
-    const rotation = activeObject === "media" ? mediaRotation : caseRotation;
-    const label = activeObject === "media" ? (activeMediaDimensions?.label || "Media") : "Case";
-
-    statusElement.textContent = `${label} · ${Math.round(rotation.y)}° / ${Math.round(rotation.x)}° · ${Math.round(zoom * 100)}%`;
+  /* Turn the short way round, however often it has been spun. */
+  function turnTo(name, target) {
+    const { y } = rotations[name];
+    rotations[name] = { x: target.x, y: y + normalizeAngle(target.y - y) };
   }
 
-  function updateTransforms() {
-    caseRotation.x = clamp(caseRotation.x, MIN_ROTATION_X, MAX_ROTATION_X);
-    caseRotation.y = normalizeAngle(caseRotation.y);
-    mediaRotation.x = clamp(mediaRotation.x, MIN_ROTATION_X, MAX_ROTATION_X);
-    mediaRotation.y = normalizeAngle(mediaRotation.y);
-    zoom = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+  function showSide(side) {
+    stopGliding();
+    getVisibleNames().forEach((name) => turnTo(name, SIDES[side]));
+    updateView();
+    markUsed();
 
-    if (caseModel) {
-      caseModel.style.transform = `rotateX(${caseRotation.x}deg) rotateY(${caseRotation.y}deg)`;
-    }
-
-    if (mediaModel) {
-      mediaModel.style.transform = `rotateX(${mediaRotation.x}deg) rotateY(${mediaRotation.y}deg)`;
-    }
-
-    if (world) {
-      world.style.transform = `scale(${zoom})`;
-    }
-
-    updateStatus();
+    const label = side === "side" && mode !== "media" ? "spine" : side;
+    statusElement.textContent = `Showing the ${label}`;
   }
 
   function resetView() {
-    caseRotation = { ...DEFAULT_CASE_ROTATION };
-    mediaRotation = { ...DEFAULT_MEDIA_ROTATION };
-    zoom = DEFAULT_ZOOM;
-    updateTransforms();
+    stopGliding();
+    ["case", "media"].forEach((name) => turnTo(name, HOME[name]));
+    view = { zoom: 1, x: 0, y: 0 };
+    updateView();
   }
 
   function applyControl(control) {
-    const rotation = activeObject === "media" ? mediaRotation : caseRotation;
+    const turn = (x, y) => {
+      stopGliding();
+      getVisibleNames().forEach((name) => {
+        rotations[name].x += x;
+        rotations[name].y += y;
+      });
+      updateView();
+    };
 
-    if (control === "left") {
-      rotation.y -= 15;
-    } else if (control === "right") {
-      rotation.y += 15;
-    } else if (control === "up") {
-      rotation.x -= 10;
-    } else if (control === "down") {
-      rotation.x += 10;
-    } else if (control === "zoom-in") {
-      zoom += 0.1;
-    } else if (control === "zoom-out") {
-      zoom -= 0.1;
-    } else if (control === "reset") {
-      resetView();
+    const actions = {
+      left: () => turn(0, -30),
+      right: () => turn(0, 30),
+      up: () => turn(15, 0),
+      down: () => turn(-15, 0),
+      "zoom-in": () => zoomAt(1.35),
+      "zoom-out": () => zoomAt(1 / 1.35),
+      reset: resetView,
+    };
+
+    actions[control]?.();
+    markUsed();
+  }
+
+  function markUsed() {
+    modal.classList.add("is-used");
+  }
+
+  /* ========================================
+     Drawing
+  ======================================== */
+
+  function paint() {
+    if (!renderer) {
       return;
     }
 
-    updateTransforms();
+    renderer.draw(
+      ["case", "media"]
+        .filter((name) => (name === "case" ? activeCaseDimensions : activeMediaDimensions))
+        .map((name) => ({
+          name,
+          x: shown[name].x * shown.zoom + shown.panX,
+          y: shown.panY,
+          size: shown[name].size * shown.zoom,
+          rotation: { x: shown[name].tilt, y: shown[name].turn },
+        })),
+      stageWidth,
+      stageHeight,
+    );
+  }
+
+  /* `shown` is what is on screen; it eases towards these values. */
+  function getTargets() {
+    const target = (name) => ({
+      x: layout[name].x,
+      size: layout[name].size,
+      tilt: rotations[name].x,
+      turn: rotations[name].y,
+    });
+
+    return {
+      zoom: view.zoom,
+      panX: view.x,
+      panY: view.y,
+      case: target("case"),
+      media: target("media"),
+    };
+  }
+
+  function snapToTarget() {
+    shown = getTargets();
+    paint();
+  }
+
+  function hasFullMotion() {
+    return (appSettings?.getEffectiveMotion?.() || "full") === "full";
+  }
+
+  function requestRender() {
+    if (!renderer || !activeRecord) {
+      return;
+    }
+
+    if (!hasFullMotion()) {
+      stopGliding();
+      snapToTarget();
+      return;
+    }
+
+    if (frame === null) {
+      lastFrameTime = performance.now();
+      frame = requestAnimationFrame(renderFrame);
+    }
+  }
+
+  function stopGliding() {
+    velocityX = 0;
+    velocityY = 0;
+  }
+
+  function stopRendering() {
+    if (frame !== null) {
+      cancelAnimationFrame(frame);
+      frame = null;
+    }
+
+    stopGliding();
+  }
+
+  function renderFrame(now) {
+    const elapsed = Math.min(48, Math.max(0, now - lastFrameTime));
+    lastFrameTime = now;
+    frame = null;
+
+    /* Let go mid-swing and the object keeps turning, then settles. */
+    const gliding = !dragging && Math.hypot(velocityX, velocityY) > 0.004;
+
+    if (gliding) {
+      const decay = Math.exp(-elapsed / GLIDE_TIME);
+      rotations[grabbed].y += velocityY * elapsed;
+      rotations[grabbed].x += velocityX * elapsed;
+      velocityX *= decay;
+      velocityY *= decay;
+      updateView();
+    }
+
+    const targets = getTargets();
+    const follow = 1 - Math.exp(-elapsed / (dragging ? DRAG_FOLLOW_TIME : FOLLOW_TIME));
+    let distance = 0;
+
+    const ease = (current, target) => {
+      Object.keys(target).forEach((key) => {
+        if (typeof target[key] === "object") {
+          ease(current[key], target[key]);
+          return;
+        }
+
+        const difference = target[key] - current[key];
+        const weight = key === "zoom" || key === "size" ? 100 : 1;
+        distance = Math.max(distance, Math.abs(difference) * weight);
+        current[key] += difference * follow;
+      });
+    };
+
+    ease(shown, targets);
+
+    if (gliding || distance > 0.05) {
+      paint();
+
+      if (frame === null) {
+        frame = requestAnimationFrame(renderFrame);
+      }
+    } else {
+      snapToTarget();
+    }
+  }
+
+  /* ========================================
+     Mouse, touch and trackpad
+  ======================================== */
+
+  /* Position measured from the middle of the stage. */
+  function getStagePoint({ clientX, clientY }) {
+    const bounds = stage.getBoundingClientRect();
+    return {
+      x: clientX - bounds.left - bounds.width / 2,
+      y: clientY - bounds.top - bounds.height / 2,
+    };
+  }
+
+  /* With both on screen, the nearest one is the one you meant. */
+  function findObject(point) {
+    if (mode !== "both") {
+      return mode;
+    }
+
+    const reach = (name, dimensions) =>
+      Math.abs(point.x - view.x - layout[name].x * view.zoom) -
+      (dimensions.width / 2) * layout[name].size * view.zoom;
+
+    return reach("case", activeCaseDimensions) <= reach("media", activeMediaDimensions)
+      ? "case"
+      : "media";
+  }
+
+  function getPinch() {
+    if (pointers.size < 2) {
+      return null;
+    }
+
+    const [first, second] = [...pointers.values()];
+
+    return {
+      distance: Math.hypot(first.x - second.x, first.y - second.y),
+      x: (first.x + second.x) / 2,
+      y: (first.y + second.y) / 2,
+    };
   }
 
   function startDragging(event) {
-    if (!stage || event.button !== 0) {
+    const isMoving = event.button === 1 || (event.button === 0 && event.shiftKey);
+
+    if (!renderer || (event.button !== 0 && !isMoving)) {
       return;
     }
 
-    const object = event.target.closest?.("[data-viewer-object]");
-
-    if (object?.dataset.viewerObject) {
-      setActiveObject(object.dataset.viewerObject);
+    if (isMoving) {
+      event.preventDefault();
     }
 
+    const point = getStagePoint(event);
+
+    if (!pointers.size) {
+      grabbed = findObject(point);
+      travelled = 0;
+    } else {
+      travelled = Infinity;
+    }
+
+    pointers.set(event.pointerId, point);
     dragging = true;
-    pointerId = event.pointerId;
-    dragStartX = event.clientX;
-    dragStartY = event.clientY;
-
-    const rotation = activeObject === "media" ? mediaRotation : caseRotation;
-    dragOriginX = rotation.x;
-    dragOriginY = rotation.y;
-
-    stage.classList.add("dragging");
+    moving = isMoving;
+    pinch = getPinch();
+    lastMoveTime = event.timeStamp;
+    stopGliding();
+    stage.classList.add("is-dragging");
     stage.setPointerCapture(event.pointerId);
   }
 
   function drag(event) {
-    if (!dragging || event.pointerId !== pointerId) {
+    const previous = pointers.get(event.pointerId);
+
+    if (!previous) {
       return;
     }
 
-    const deltaX = event.clientX - dragStartX;
-    const deltaY = event.clientY - dragStartY;
-    const rotation = activeObject === "media" ? mediaRotation : caseRotation;
+    const point = getStagePoint(event);
+    const deltaX = point.x - previous.x;
+    const deltaY = point.y - previous.y;
 
-    rotation.y = dragOriginY + deltaX * 0.35;
-    rotation.x = dragOriginX - deltaY * 0.28;
+    travelled += Math.abs(deltaX) + Math.abs(deltaY);
+    pointers.set(event.pointerId, point);
 
-    updateTransforms();
+    if (travelled > TAP_DISTANCE) {
+      markUsed();
+    }
+
+    /* Two fingers zoom and move at the same time. */
+    if (pinch) {
+      const next = getPinch();
+      view.x += next.x - pinch.x;
+      view.y += next.y - pinch.y;
+      zoomAt(next.distance / Math.max(1, pinch.distance), next);
+      pinch = next;
+      return;
+    }
+
+    if (moving) {
+      view.x += deltaX;
+      view.y += deltaY;
+      updateView();
+      return;
+    }
+
+    const turnY = deltaX * TURN_SPEED;
+    const turnX = -deltaY * TURN_SPEED;
+    const elapsed = Math.max(8, event.timeStamp - lastMoveTime);
+
+    rotations[grabbed].y += turnY;
+    rotations[grabbed].x += turnX;
+    velocityY = velocityY * 0.6 + (turnY / elapsed) * 0.4;
+    velocityX = velocityX * 0.6 + (turnX / elapsed) * 0.4;
+
+    /* Cap the overall speed, so a flick keeps the direction it was made in. */
+    const speed = Math.hypot(velocityX, velocityY);
+
+    if (speed > MAX_GLIDE_SPEED) {
+      velocityX *= MAX_GLIDE_SPEED / speed;
+      velocityY *= MAX_GLIDE_SPEED / speed;
+    }
+
+    lastMoveTime = event.timeStamp;
+    updateView();
   }
 
   function stopDragging(event) {
-    if (!dragging || event.pointerId !== pointerId) {
+    if (!pointers.delete(event.pointerId)) {
+      return;
+    }
+
+    pinch = getPinch();
+
+    if (pointers.size) {
       return;
     }
 
     dragging = false;
-    stage?.classList.remove("dragging");
+    moving = false;
+    stage.classList.remove("is-dragging");
 
-    try {
-      stage?.releasePointerCapture(event.pointerId);
-    } catch {
-      // Pointer capture may already have been released.
+    /* Holding still before letting go means "stay there". */
+    if (event.type === "pointercancel" || event.timeStamp - lastMoveTime > 70) {
+      stopGliding();
     }
 
-    pointerId = null;
+    if (event.type === "pointerup" && travelled < TAP_DISTANCE) {
+      stopGliding();
+      handleTap(event);
+    }
+
+    requestRender();
   }
 
-  function getFocusableElements() {
-    if (!modal || modal.hidden) {
-      return [];
+  /* One tap picks an object out of the pair; two taps zoom in or back. */
+  function handleTap(event) {
+    if (mode === "both") {
+      lastTapTime = 0;
+      markUsed();
+      setMode(grabbed);
+      return;
     }
 
-    return Array.from(
-      modal.querySelectorAll(
-        'button:not([disabled]):not([hidden]), [href], [tabindex]:not([tabindex="-1"])',
-      ),
-    ).filter((element) => !element.hidden);
+    if (event.timeStamp - lastTapTime > DOUBLE_TAP_TIME) {
+      lastTapTime = event.timeStamp;
+      return;
+    }
+
+    lastTapTime = 0;
+    markUsed();
+
+    if (view.zoom > 1.05) {
+      view = { zoom: 1, x: 0, y: 0 };
+      updateView();
+    } else {
+      zoomAt(2.2 / view.zoom, getStagePoint(event));
+    }
+  }
+
+  function handleWheel(event) {
+    if (!renderer) {
+      return;
+    }
+
+    event.preventDefault();
+    markUsed();
+
+    /* Lines (mouse wheel in Firefox) are far coarser than pixels. */
+    const unit = event.deltaMode === 1 ? 24 : 1;
+    const speed = event.ctrlKey ? 0.01 : 0.0016;
+    const delta = clamp(event.deltaY * unit, -120, 120);
+
+    zoomAt(Math.exp(-delta * speed), getStagePoint(event));
+  }
+
+  /* ========================================
+     Keyboard
+  ======================================== */
+
+  function trapFocus(event) {
+    const focusable = [...modal.querySelectorAll("button, [tabindex='0']")].filter(
+      (element) => !element.disabled && element.getClientRects().length,
+    );
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   function handleKeydown(event) {
@@ -1034,177 +1595,119 @@
     }
 
     if (event.key === "Tab") {
-      const focusable = getFocusableElements();
-
-      if (!focusable.length) {
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-
+      trapFocus(event);
       return;
     }
 
-    if (document.activeElement !== stage) {
+    if (event.ctrlKey || event.metaKey || event.altKey || !renderer) {
       return;
     }
 
-    if (event.key.toLowerCase() === "c" && activeCaseDimensions) {
-      event.preventDefault();
-      setActiveObject("case");
-      return;
-    }
-
-    if (event.key.toLowerCase() === "m" && activeMediaDimensions) {
-      event.preventDefault();
-      setActiveObject("media");
-      return;
-    }
-
-    const controls = {
-      ArrowLeft: "left",
-      ArrowRight: "right",
-      ArrowUp: "up",
-      ArrowDown: "down",
-      "+": "zoom-in",
-      "=": "zoom-in",
-      "-": "zoom-out",
-      _: "zoom-out",
-      "0": "reset",
+    const actions = {
+      ArrowLeft: () => applyControl("left"),
+      ArrowRight: () => applyControl("right"),
+      ArrowUp: () => applyControl("up"),
+      ArrowDown: () => applyControl("down"),
+      "+": () => applyControl("zoom-in"),
+      "=": () => applyControl("zoom-in"),
+      "-": () => applyControl("zoom-out"),
+      0: () => applyControl("reset"),
+      1: () => showSide("front"),
+      2: () => showSide("side"),
+      3: () => showSide("back"),
+      c: () => setMode("case"),
+      b: () => setMode("both"),
+      m: () => setMode("media"),
     };
+    const action = actions[event.key.toLowerCase()] || actions[event.key];
 
-    const control = controls[event.key];
-
-    if (!control) {
-      return;
+    if (action) {
+      event.preventDefault();
+      action();
     }
-
-    event.preventDefault();
-    applyControl(control);
   }
 
-  function updateDimensionsText() {
-    const parts = [];
+  /* ========================================
+     Opening and closing
+  ======================================== */
 
-    if (activeCaseDimensions) {
-      parts.push(`${activeCaseDimensions.label} · ${activeCaseDimensions.dimensionLabel}`);
-    }
-
-    if (activeMediaDimensions) {
-      parts.push(`${activeMediaDimensions.label} · ${activeMediaDimensions.dimensionLabel}`);
-    }
-
-    if (dimensionsElement) {
-      dimensionsElement.textContent = parts.join("  |  ");
-    }
-
-    if (referenceElement) {
-      referenceElement.textContent =
-        activeCaseDimensions && activeMediaDimensions
-          ? "Case and media share one physical scale. Zoom is applied uniformly to the complete scene."
-          : "The object keeps its recorded physical face proportions at every zoom level.";
-    }
+  function updateDimensions() {
+    dimensionsElement.replaceChildren(
+      ...[activeCaseDimensions, activeMediaDimensions].filter(Boolean).map((dimensions) => {
+        const row = document.createElement("p");
+        const label = document.createElement("strong");
+        label.textContent = dimensions.label;
+        row.append(label, ` ${dimensions.dimensionLabel}`);
+        return row;
+      }),
+    );
   }
 
   function open(record, { trigger = null } = {}) {
-    createModal();
-
     const normalized = normalizeRecord(record);
 
-    if (!normalized?.item || !normalized?.game) {
+    if (!normalized) {
       console.warn("Shelfmark: This record does not contain enough physical data for the viewer.");
       return;
     }
 
-    activeCaseDimensions = getCaseDimensions(normalized.game);
-    activeMediaDimensions = getMediaDimensions(normalized.item, normalized.game);
+    const caseDimensions = getCaseDimensions(normalized.game);
+    const mediaDimensions = getMediaDimensions(normalized.item, normalized.game);
 
-    if (!activeCaseDimensions && !activeMediaDimensions) {
+    if (!caseDimensions && !mediaDimensions) {
       console.warn("Shelfmark: This game does not have a supported case or physical media format.");
       return;
     }
 
+    createModal();
+
     activeRecord = normalized;
+    activeCaseDimensions = caseDimensions;
+    activeMediaDimensions = mediaDimensions;
     activeTrigger = trigger || document.activeElement;
 
-    const { item, game, images } = normalized;
+    const { item, game } = normalized;
 
-    if (titleElement) {
-      titleElement.textContent = item.title || "Physical copy";
-    }
+    titleElement.textContent = item.title || "Physical copy";
+    subtitleElement.textContent = [
+      game.platform,
+      item.region,
+      game.edition && game.edition !== "Standard Edition" ? game.edition : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    modal.querySelector('[data-viewer-mode="media"]').textContent =
+      MEDIA_TAB_LABELS[mediaDimensions?.definition.shape] || "Cartridge";
+    hintElement.textContent = window.matchMedia("(pointer: coarse)").matches
+      ? "Drag to turn, pinch to zoom"
+      : "Drag to turn, scroll to zoom";
 
-    if (subtitleElement) {
-      subtitleElement.textContent = [
-        game.platform,
-        item.region,
-        game.edition && game.edition !== "Standard Edition" ? game.edition : null,
-      ]
-        .filter(Boolean)
-        .join(" · ");
-    }
-
-    if (caseObject) {
-      caseObject.hidden = !activeCaseDimensions;
-    }
-
-    if (caseTargetButton) {
-      caseTargetButton.hidden = !activeCaseDimensions;
-    }
-
-    if (mediaObject) {
-      mediaObject.hidden = !activeMediaDimensions;
-    }
-
-    if (mediaTargetButton) {
-      mediaTargetButton.hidden = !activeMediaDimensions;
-      mediaTargetButton.textContent = activeMediaDimensions?.label || "Media";
-    }
-
-    if (activeCaseDimensions) {
-      setFaceImage("front", getImage(images, "front"), `${item.title || "Game"} front case image`);
-      setFaceImage("back", getImage(images, "back"), `${item.title || "Game"} back case image`);
-      setFaceImage("side", getImage(images, "side"), `${item.title || "Game"} spine image`);
-    }
-
-    if (activeMediaDimensions) {
-      setMediaArtwork(normalized, activeMediaDimensions).catch((error) => {
-        console.error("Shelfmark: Failed to prepare media artwork for the physical viewer.", error);
-      });
-    }
-
-    updateDimensionsText();
-
-    activeObject = getInitialViewerObject();
-
-    if (activeObject === "case" && !activeCaseDimensions) {
-      activeObject = "media";
-    } else if (activeObject === "media" && !activeMediaDimensions) {
-      activeObject = "case";
-    }
-
-    caseRotation = { ...DEFAULT_CASE_ROTATION };
-    mediaRotation = { ...DEFAULT_MEDIA_ROTATION };
-    zoom = DEFAULT_ZOOM;
+    updateDimensions();
+    rotations = { case: { ...HOME.case }, media: { ...HOME.media } };
 
     modal.hidden = false;
-    modal.setAttribute("aria-hidden", "false");
+    modal.classList.remove("is-used");
     document.body.classList.add("case-viewer-open");
 
-    requestAnimationFrame(() => {
-      updatePhysicalLayout();
-      setActiveObject(activeObject);
-      updateTransforms();
-      closeButton?.focus();
-    });
+    if (renderer) {
+      buildScene();
+    } else {
+      showFlatPictures(normalized);
+    }
+
+    shown = getTargets();
+    setMode(getInitialMode(), { announce: false });
+    shown = getTargets();
+
+    /* Swing in from the spine so it reads as a solid object at once. */
+    if (renderer && hasFullMotion()) {
+      shown.case.turn += 60;
+      shown.media.turn -= 60;
+      paint();
+      requestRender();
+    }
+
+    stage.focus({ preventScroll: true });
   }
 
   function close() {
@@ -1213,11 +1716,14 @@
     }
 
     dragging = false;
-    pointerId = null;
-    stage?.classList.remove("dragging");
+    pinch = null;
+    pointers.clear();
+    stopRendering();
+    stage.classList.remove("is-dragging");
 
+    /* The last picture stays on the canvas while the dialog fades out. */
+    activeSceneId += 1;
     modal.hidden = true;
-    modal.setAttribute("aria-hidden", "true");
     document.body.classList.remove("case-viewer-open");
 
     activeRecord = null;

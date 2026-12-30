@@ -3,9 +3,9 @@
 ========================================================= */
 
 .auth-page {
-  width: min(100%, 560px);
+  width: min(100%, 480px);
   margin: 0 auto;
-  padding: 100px 24px 120px;
+  padding: 64px 24px 96px;
 }
 
 /* =========================================================
@@ -13,33 +13,29 @@
 ========================================================= */
 
 .auth-header {
-  margin-bottom: 42px;
+  margin-bottom: 32px;
 }
 
 .auth-eyebrow {
   margin-bottom: 14px;
   color: var(--accent);
-  font-size: 0.64rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .auth-header h1 {
   color: var(--text);
-
-  font-size: clamp(3.2rem, 7vw, 5rem);
-
-  line-height: 0.9;
-
-  letter-spacing: -0.065em;
+  font-size: var(--title-size);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-weight: 700;
 }
 
 .auth-description {
   max-width: 470px;
   margin-top: 18px;
   color: var(--text-muted);
-  font-size: 0.76rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
 }
 
@@ -61,30 +57,28 @@
 
 .auth-field label {
   color: var(--text-muted);
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .auth-field input {
   width: 100%;
-  height: 50px;
+  height: var(--control-height);
   padding: 0 14px;
 
   background: var(--surface);
   color: var(--text);
 
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius);
   outline: none;
 
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
 
   transition:
-    border-color 0.2s ease,
-    background 0.2s ease;
+    border-color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .auth-field input:focus {
@@ -93,7 +87,7 @@
 }
 
 .auth-field input::placeholder {
-  color: #666;
+  color: var(--text-faint);
 }
 
 .auth-field input:disabled,
@@ -118,29 +112,26 @@
   padding: 0 22px;
 
   background: var(--accent);
-  color: var(--background);
+  color: var(--on-accent);
 
   border: 1px solid var(--accent);
-  border-radius: 0;
+  border-radius: var(--radius);
 
   font-family: inherit;
-  font-size: 0.63rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+  font-weight: 600;
 
   cursor: pointer;
 
   transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease;
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .auth-submit:hover {
   background: var(--accent-dark);
   border-color: var(--accent-dark);
-  transform: translateY(-1px);
 }
 
 .auth-submit:active {
@@ -162,11 +153,13 @@
   padding: 13px 14px;
 
   border: 1px solid var(--border);
+
+  border-radius: var(--radius-lg);
   background: var(--surface);
 
   color: var(--text-muted);
 
-  font-size: 0.69rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
 }
 
@@ -175,13 +168,13 @@
 }
 
 .auth-message.success {
-  color: var(--accent);
-  border-color: rgba(214, 255, 75, 0.35);
+  color: var(--positive);
+  border-color: color-mix(in srgb, var(--positive) 35%, transparent);
 }
 
 .auth-message.error {
-  color: #ff7777;
-  border-color: rgba(255, 119, 119, 0.35);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
 }
 
 /* =========================================================
@@ -196,7 +189,7 @@
 
   color: var(--text-muted);
 
-  font-size: 0.7rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
@@ -204,7 +197,7 @@
   color: var(--text);
   font-weight: 700;
 
-  transition: color 0.2s ease;
+  transition: color var(--transition-fast);
 }
 
 .auth-switch a:hover {
@@ -218,65 +211,60 @@
 .account-page {
   width: min(var(--max-width), calc(100% - 48px));
   margin: 0 auto;
-  padding: 90px 0 120px;
+  padding: 48px 0 96px;
 }
 
 .account-header {
-  padding-bottom: 46px;
+  padding-bottom: 28px;
   border-bottom: 1px solid var(--border);
 }
 
 .account-header h1 {
-  margin-top: 12px;
+  margin-top: 0;
   color: var(--text);
-  font-size: clamp(3rem, 7vw, 5rem);
-  line-height: 0.95;
-  letter-spacing: -0.06em;
+  font-size: var(--title-size);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-weight: 700;
 }
 
 .account-section {
-  padding: 48px 0;
+  padding: 36px 0;
   border-bottom: 1px solid var(--border);
 }
 
 .account-section h2 {
-  margin-bottom: 28px;
+  margin-bottom: 20px;
   color: var(--text);
-  font-size: 1.15rem;
-  letter-spacing: -0.035em;
+  font-size: 1.35rem;
+  letter-spacing: -0.012em;
 }
 
 .account-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-
-  background: var(--border);
-  border: 1px solid var(--border);
+  gap: 0 28px;
 }
 
 .account-detail {
-  min-height: 105px;
-  padding: 20px;
-
-  background: var(--surface);
+  min-height: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
 }
 
 .account-detail span {
   display: block;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
 
   color: var(--text-muted);
 
-  font-size: 0.59rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .account-detail strong {
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -297,22 +285,22 @@
 
   border: 1px solid var(--border);
 
+  border-radius: var(--radius);
+
   color: var(--text-muted);
 
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+  font-weight: 600;
 
   transition:
-    color 0.2s ease,
-    border-color 0.2s ease,
-    background 0.2s ease;
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .account-link:hover {
   color: var(--text);
-  border-color: #444;
+  border-color: var(--border-hover);
   background: var(--surface);
 }
 
@@ -329,8 +317,8 @@
 }
 
 .settings-divider {
-  margin: 54px 0 0;
-  padding-top: 48px;
+  margin: 36px 0 0;
+  padding-top: 36px;
   border-top: 1px solid var(--border);
 }
 
@@ -366,11 +354,11 @@
 ========================================================= */
 
 .auth-field input.is-invalid {
-  border-color: #ff7777;
+  border-color: var(--danger);
 }
 
 .auth-field input.is-invalid:focus {
-  border-color: #ff7777;
+  border-color: var(--danger);
   background: var(--surface-light);
 }
 
@@ -389,7 +377,7 @@
 
   color: var(--text-muted);
 
-  font-size: 0.62rem;
+  font-size: 0.875rem;
   font-weight: 600;
 
   transition: color var(--transition-fast);
@@ -404,7 +392,7 @@
 
   color: var(--text-muted);
 
-  font-size: 0.62rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -413,7 +401,7 @@
 ========================================================= */
 
 .auth-eyebrow-danger {
-  color: #ff7777;
+  color: var(--danger);
 }
 
 .account-delete-warning {
@@ -423,15 +411,17 @@
 
   background: var(--surface);
 
-  border: 1px solid rgba(255, 119, 119, 0.35);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+
+  border-radius: var(--radius-lg);
 }
 
 .account-delete-warning strong {
   display: block;
 
-  color: #ff7777;
+  color: var(--danger);
 
-  font-size: 0.72rem;
+  font-size: 0.9375rem;
 }
 
 .account-delete-warning p {
@@ -439,22 +429,22 @@
 
   color: var(--text-muted);
 
-  font-size: 0.68rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
 }
 
 .auth-submit-danger {
-  background: #a83f3f;
+  background: var(--danger-dark);
 
   color: #ffffff;
 
-  border-color: #a83f3f;
+  border-color: var(--danger-dark);
 }
 
 .auth-submit-danger:hover:not(:disabled) {
-  background: #c34d4d;
+  background: var(--danger-bright);
 
-  border-color: #c34d4d;
+  border-color: var(--danger-bright);
 }
 
 /* =========================================================
@@ -478,24 +468,22 @@
   background: var(--surface);
 
   border: 1px solid var(--border);
+
+  border-radius: var(--radius);
 }
 
 .settings-version span {
   color: var(--text-muted);
 
-  font-size: 0.62rem;
-  font-weight: 700;
-
-  text-transform: uppercase;
-
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .settings-version strong {
-  color: var(--accent);
+  color: var(--text);
 
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 /* =========================================================
@@ -513,39 +501,40 @@
 
 .settings-preferences-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--border);
-  border: 1px solid var(--border);
+  grid-template-columns: 1fr;
+  gap: 0;
 }
 
 .settings-preference {
-  min-height: 142px;
+  min-height: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   justify-content: space-between;
   gap: 18px;
-  padding: 20px;
-  background: var(--surface);
+  padding: 16px 0;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
 }
 
 .settings-preference-copy strong,
 .settings-preference-copy small {
   display: block;
+  max-width: 440px;
+  margin-top: 3px;
 }
 
 .settings-preference-copy strong {
   color: var(--text);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
 }
 
 .settings-preference-copy small {
-  max-width: 310px;
-  margin-top: 7px;
+  max-width: 440px;
+  margin-top: 3px;
   color: var(--text-muted);
-  font-size: 0.61rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -556,7 +545,8 @@
   color: var(--text);
   background: var(--background);
   border: 1px solid var(--border-hover);
-  font-size: 0.64rem;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
 }
 
 .settings-preferences-actions {
@@ -578,10 +568,9 @@
   background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--border);
-  font-size: 0.61rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.055em;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
   transition:
     color var(--transition-fast),
@@ -607,7 +596,9 @@
   }
 
   .settings-preference {
-    min-height: 126px;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .settings-preferences-actions {

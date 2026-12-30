@@ -651,6 +651,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const card = document.createElement("article");
     card.className = "game-card";
+    card.dataset.itemId = item.id;
+    card.style.setProperty(
+      "--platform",
+      window.ShelfmarkUI?.platformColor(item.game?.platform) || "transparent",
+    );
 
     if (mediaPrimary) {
       card.classList.add("media-primary");
@@ -809,7 +814,10 @@ document.addEventListener("DOMContentLoaded", () => {
           caseViewer.open(item, { trigger: physicalViewButton });
         } catch (error) {
           console.error("Shelfmark shared physical viewer image load error:", error);
-          window.alert("Shelfmark could not load the full-resolution shared images. Please try again.");
+          window.ShelfmarkUI.notify(
+            "The full-size photos could not be loaded. Try again.",
+            { error: true },
+          );
         } finally {
           physicalViewButton.disabled = false;
           physicalViewButton.classList.remove("is-loading");
@@ -1038,11 +1046,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     cleanupDiscStates();
-    grid.innerHTML = "";
     const fragment = document.createDocumentFragment();
 
     pageItems.forEach((item) => fragment.appendChild(createCard(item)));
-    grid.appendChild(fragment);
+    window.ShelfmarkUI.animateList(grid, () => grid.replaceChildren(fragment));
     setupDiscStates();
 
     if (resultsText) {

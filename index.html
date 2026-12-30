@@ -13,7 +13,7 @@
 
     <meta name="robots" content="index, follow" />
 
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#18221f" />
 
     <link rel="canonical" href="https://shelfmark-app.netlify.app/" />
 
@@ -52,6 +52,7 @@
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/navbar.css" />
     <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/ui.css" />
   </head>
 
   <body>
@@ -99,111 +100,173 @@
     <main>
       <section class="hero">
         <div class="hero-content">
-          <p class="eyebrow">YOUR DIGITAL COLLECTION</p>
+          <h1>Catalog what you keep.</h1>
 
-          <h1>
-            Catalog what<br />
-            <span>you keep.</span>
-          </h1>
+          <div>
+            <p class="hero-description">
+              Shelfmark is a personal archive for the games on your shelf: the
+              exact copies you own, photographed and described by you.
+            </p>
 
-          <p class="hero-description">
-            Shelfmark is a personal archive for the physical things you collect.
-            Start with your games, and build your collection one item at a time.
-          </p>
+            <!-- LOGGED OUT -->
+            <div class="hero-actions" data-auth="guest" hidden>
+              <a href="register.html" class="button button-primary">
+                Create account
+              </a>
 
-          <!-- LOGGED OUT -->
-          <div class="hero-actions" data-auth="guest" hidden>
-            <a href="register.html" class="button button-primary">
-              Create account
-            </a>
+              <a href="login.html" class="button button-secondary"> Log in </a>
+            </div>
 
-            <a href="login.html" class="button button-secondary"> Log in </a>
-          </div>
+            <!-- LOGGED IN -->
+            <div class="hero-actions" data-auth="user" hidden>
+              <a href="collection.html" class="button button-primary">
+                View collection
+              </a>
 
-          <!-- LOGGED IN -->
-          <div class="hero-actions" data-auth="user" hidden>
-            <a href="collection.html" class="button button-primary">
-              View collection
-            </a>
-
-            <a href="add-game.html" class="button button-secondary">
-              Add a game
-            </a>
+              <a href="add-game.html" class="button button-secondary">
+                Add a game
+              </a>
+            </div>
           </div>
         </div>
 
-        <div class="hero-visual">
-          <div class="archive-card">
-            <div class="archive-card-label">
-              <span>01</span>
-              <span>GAME</span>
-            </div>
+        <!-- Real case heights and depths, in millimetres -->
+        <div class="shelf" id="home-shelf">
+          <ul class="shelf-row" aria-label="An example shelf of games">
+            <li class="spine" style="--i: 0; --h: 190; --d: 14; --band: #3d62c9; --body: #16181c" data-title="Resident Evil 4" data-detail="PlayStation 2, 2005">
+              <span class="spine-platform">PS2</span><span class="spine-title">Resident Evil 4</span>
+            </li>
+            <li class="spine" style="--i: 1; --h: 190; --d: 14; --band: #3d62c9; --body: #33465e" data-title="Gran Turismo 4" data-detail="PlayStation 2, 2005">
+              <span class="spine-platform">PS2</span><span class="spine-title">Gran Turismo 4</span>
+            </li>
+            <li class="spine" style="--i: 2; --h: 190; --d: 14; --band: #3d62c9; --body: #8c8570" data-title="Shadow of the Colossus" data-detail="PlayStation 2, 2006">
+              <span class="spine-platform">PS2</span><span class="spine-title">Shadow of the Colossus</span>
+            </li>
+            <li class="spine" style="--i: 3; --h: 190; --d: 14; --band: #3d62c9; --body: #7c2d22" data-title="God of War" data-detail="PlayStation 2, 2005">
+              <span class="spine-platform">PS2</span><span class="spine-title">God of War</span>
+            </li>
+            <li class="spine" style="--i: 4; --h: 190; --d: 14; --band: #7468bd; --body: #b4551f" data-title="Metroid Prime" data-detail="GameCube, 2003">
+              <span class="spine-platform">GC</span><span class="spine-title">Metroid Prime</span>
+            </li>
+            <li class="spine" style="--i: 5; --h: 190; --d: 14; --band: #7468bd; --body: #2f6f4d" data-title="The Wind Waker" data-detail="GameCube, 2003">
+              <span class="spine-platform">GC</span><span class="spine-title">The Wind Waker</span>
+            </li>
+            <li class="spine" style="--i: 6; --h: 190; --d: 14; --band: #7468bd; --body: #c9a11f" data-title="Super Mario Sunshine" data-detail="GameCube, 2002">
+              <span class="spine-platform">GC</span><span class="spine-title">Super Mario Sunshine</span>
+            </li>
+            <li class="spine" style="--i: 7; --h: 125; --d: 10; --band: #a9adb0; --body: #1d1e20; --band-ink: #111" data-title="Crash Bandicoot" data-detail="PlayStation, 1996">
+              <span class="spine-platform">PS</span><span class="spine-title">Crash Bandicoot</span>
+            </li>
+            <li class="spine" style="--i: 8; --h: 125; --d: 10; --band: #a9adb0; --body: #d9d5c8; --band-ink: #111; --ink: #1d1e20" data-title="Final Fantasy VII" data-detail="PlayStation, 1997">
+              <span class="spine-platform">PS</span><span class="spine-title">Final Fantasy VII</span>
+            </li>
+            <li class="spine" style="--i: 9; --h: 125; --d: 10; --band: #a9adb0; --body: #1d1e20; --band-ink: #111" data-title="Metal Gear Solid" data-detail="PlayStation, 1999">
+              <span class="spine-platform">PS</span><span class="spine-title">Metal Gear Solid</span>
+            </li>
+            <li class="spine" style="--i: 10; --h: 190; --d: 14; --band: #8dc641; --body: #3c4a35; --band-ink: #152006" data-title="Halo 3" data-detail="Xbox 360, 2007">
+              <span class="spine-platform">360</span><span class="spine-title">Halo 3</span>
+            </li>
+            <li class="spine" style="--i: 11; --h: 190; --d: 14; --band: #8dc641; --body: #d86a24; --band-ink: #152006" data-title="Forza Horizon" data-detail="Xbox 360, 2012">
+              <span class="spine-platform">360</span><span class="spine-title">Forza Horizon</span>
+            </li>
+            <li class="spine" style="--i: 12; --h: 190; --d: 14; --band: #8dc641; --body: #6a1f1c; --band-ink: #152006" data-title="Gears of War" data-detail="Xbox 360, 2006">
+              <span class="spine-platform">360</span><span class="spine-title">Gears of War</span>
+            </li>
+            <li class="spine" style="--i: 13; --h: 171; --d: 14; --band: #8b93a1; --body: #5a7f93; --band-ink: #15181c" data-title="Uncharted 2" data-detail="PlayStation 3, 2009">
+              <span class="spine-platform">PS3</span><span class="spine-title">Uncharted 2</span>
+            </li>
+            <li class="spine" style="--i: 14; --h: 171; --d: 14; --band: #8b93a1; --body: #22282a; --band-ink: #15181c" data-title="The Last of Us" data-detail="PlayStation 3, 2013">
+              <span class="spine-platform">PS3</span><span class="spine-title">The Last of Us</span>
+            </li>
+            <li class="spine" style="--i: 15; --h: 125; --d: 18; --band: #b9c0c4; --body: #a8322c; --band-ink: #1b1f22" data-title="Mario Kart DS" data-detail="Nintendo DS, 2005">
+              <span class="spine-platform">NDS</span><span class="spine-title">Mario Kart DS</span>
+            </li>
+            <li class="spine" style="--i: 16; --h: 125; --d: 18; --band: #b9c0c4; --body: #e3e0d4; --band-ink: #1b1f22; --ink: #24403a" data-title="Animal Crossing" data-detail="Nintendo DS, 2006">
+              <span class="spine-platform">NDS</span><span class="spine-title">Animal Crossing</span>
+            </li>
+            <li class="spine" style="--i: 17; --h: 125; --d: 14; --band: #d8564b; --body: #1f2f4d" data-title="Fire Emblem Awakening" data-detail="Nintendo 3DS, 2013">
+              <span class="spine-platform">3DS</span><span class="spine-title">Fire Emblem Awakening</span>
+            </li>
+            <li class="spine" style="--i: 18; --h: 171; --d: 14; --band: #2f86dd; --body: #1c2328" data-title="Bloodborne" data-detail="PlayStation 4, 2015">
+              <span class="spine-platform">PS4</span><span class="spine-title">Bloodborne</span>
+            </li>
+            <li class="spine" style="--i: 19; --h: 171; --d: 14; --band: #2f86dd; --body: #94482c" data-title="Horizon Zero Dawn" data-detail="PlayStation 4, 2017">
+              <span class="spine-platform">PS4</span><span class="spine-title">Horizon Zero Dawn</span>
+            </li>
+            <li class="spine" style="--i: 20; --h: 170; --d: 11; --band: #e2453c; --body: #b2322c" data-title="Super Mario Odyssey" data-detail="Switch, 2017">
+              <span class="spine-platform">NSW</span><span class="spine-title">Super Mario Odyssey</span>
+            </li>
+            <li class="spine" style="--i: 21; --h: 170; --d: 11; --band: #e2453c; --body: #3f7c8e" data-title="Breath of the Wild" data-detail="Switch, 2017">
+              <span class="spine-platform">NSW</span><span class="spine-title">Breath of the Wild</span>
+            </li>
+            <li class="spine spine-leaning" style="--i: 22; --h: 170; --d: 11; --band: #e2453c; --body: #44506b" data-title="Metroid Dread" data-detail="Switch, 2021">
+              <span class="spine-platform">NSW</span><span class="spine-title">Metroid Dread</span>
+            </li>
+          </ul>
 
-            <div class="archive-card-placeholder">
-              <span>S</span>
-            </div>
-
-            <div class="archive-card-info">
-              <strong>Your collection</strong>
-              <span>Start cataloguing.</span>
-            </div>
+          <div class="shelf-board" aria-hidden="true">
+            <p class="shelf-label" id="home-shelf-label">
+              <strong>Resident Evil 4</strong>
+              <span>PlayStation 2, 2005</span>
+            </p>
           </div>
         </div>
       </section>
 
-      <section class="intro-section">
-        <div class="section-heading">
-          <p class="eyebrow">SHELFmark</p>
-          <h2>More than a list of games.</h2>
+      <section class="record-section">
+        <div class="record-visual" id="home-record">
+          <img
+            class="record-cover"
+            src="assets/images/games/resident-evil-4.jpg"
+            alt="Front cover of a PlayStation 2 copy of Resident Evil 4"
+            loading="lazy"
+          />
+          <img
+            class="record-disc"
+            src="assets/images/games/resident-evil-4-disc.jpg"
+            alt="The disc from the same copy"
+            loading="lazy"
+          />
         </div>
 
-        <div class="intro-text">
-          <p>
-            Keep track of the actual copies you own. Add photographs, editions,
-            regions, condition, purchase information and whatever else matters
-            to you.
+        <div>
+          <h2>One record for each copy you own</h2>
+
+          <p class="record-intro">
+            Photograph the case, manual, disc or cartridge, then note what makes
+            this copy yours. The photos become a case you can pick up and turn
+            around in 3D.
           </p>
 
-          <p>
-            Your collection is yours. Group games into custom collections and
-            share only the parts of your archive you choose.
-          </p>
+          <dl class="record-fields">
+            <div><dt>Platform</dt><dd>PlayStation 2</dd></div>
+            <div><dt>Region</dt><dd>Europe</dd></div>
+            <div><dt>Condition</dt><dd>Very Good</dd></div>
+            <div><dt>Edition</dt><dd>Standard</dd></div>
+            <div><dt>Paid</dt><dd>€12.00</dd></div>
+            <div><dt>Worth now</dt><dd>€18.00</dd></div>
+          </dl>
+
+          <p class="record-caption">An example record.</p>
         </div>
       </section>
 
-      <section class="feature-section">
-        <article class="feature">
-          <span class="feature-number">01</span>
-
-          <h3>Your copies</h3>
-
+      <section class="about-section">
+        <div>
+          <h2>Group games your way</h2>
           <p>
-            Catalogue the physical copy you actually own, rather than relying on
-            generic database images.
+            Build custom collections, keep a wishlist, and search or sort
+            everything by platform, genre and price.
           </p>
-        </article>
+        </div>
 
-        <article class="feature">
-          <span class="feature-number">02</span>
-
-          <h3>Your photographs</h3>
-
+        <div>
+          <h2>Private until you share it</h2>
           <p>
-            Document the front, side, back and discs of your collection with
-            your own photographs.
+            Nobody sees your shelf unless you make a link. You choose whether it
+            shows photos, prices or purchase dates, and you can turn it off.
           </p>
-        </article>
-
-        <article class="feature">
-          <span class="feature-number">03</span>
-
-          <h3>Your archive</h3>
-
-          <p>
-            Organise by platform, genre, region and condition, build custom
-            collections, and share them when you choose.
-          </p>
-        </article>
+        </div>
       </section>
     </main>
 
@@ -230,5 +293,7 @@
     <script src="js/supabase.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/home.js"></script>
   </body>
 </html>

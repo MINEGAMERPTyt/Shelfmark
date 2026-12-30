@@ -29,7 +29,7 @@
       "price-low",
       "price-high",
     ]),
-    viewerDefault: new Set(["last", "case", "media"]),
+    viewerDefault: new Set(["last", "both", "case", "media"]),
   };
 
   function safeRead() {
@@ -181,36 +181,6 @@
       }),
     );
   });
-
-  function initializeMotion() {
-    const body = document.body;
-
-    if (!body) {
-      return;
-    }
-
-    const targets = [
-      ...document.querySelectorAll(
-        "main > header, main > section, .feature-section > .feature, .settings-divider",
-      ),
-    ];
-
-    targets.forEach((target, index) => {
-      target.classList.add("shelfmark-motion-target");
-      target.style.setProperty(
-        "--shelfmark-motion-delay",
-        `${Math.min(index, 8) * 34}ms`,
-      );
-    });
-
-    body.classList.add("shelfmark-motion-mounted");
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        body.classList.add("shelfmark-motion-ready");
-      });
-    });
-  }
 
   function initializeSettingsPanel() {
     const form = document.getElementById("app-preferences-form");
@@ -393,7 +363,6 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    initializeMotion();
     initializeSettingsPanel();
     initializeMobileNavigation();
   });

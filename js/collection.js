@@ -2425,6 +2425,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     card.dataset.platform = game?.platform || "";
 
+    card.style.setProperty(
+      "--platform",
+      window.ShelfmarkUI?.platformColor(game?.platform) || "transparent",
+    );
+
     card.dataset.genre = game?.genre || "";
 
     card.dataset.year = game?.release_year || "";
@@ -2649,7 +2654,10 @@ document.addEventListener("DOMContentLoaded", () => {
           );
         } catch (error) {
           console.error("Shelfmark physical viewer image load error:", error);
-          window.alert("Shelfmark could not load the full-resolution physical images. Please try again.");
+          window.ShelfmarkUI.notify(
+            "The full-size photos could not be loaded. Try again.",
+            { error: true },
+          );
         } finally {
           caseViewButton.disabled = false;
           caseViewButton.classList.remove("is-loading");
@@ -2903,6 +2911,14 @@ document.addEventListener("DOMContentLoaded", () => {
   ======================================== */
 
   function filterCollection() {
+    if (window.ShelfmarkUI) {
+      window.ShelfmarkUI.animateList(collectionGrid, applyCollectionFilters);
+    } else {
+      applyCollectionFilters();
+    }
+  }
+
+  function applyCollectionFilters() {
     const searchTerm = searchInput?.value.trim().toLowerCase() || "";
 
     const selectedPlatform = platformFilter?.value || "all";

@@ -3,6 +3,7 @@
 ========================================================= */
 
 .data-transfer-panel {
+  margin-top: 24px;
   width: min(100%, 760px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -13,20 +14,21 @@
   min-width: 0;
   padding: 20px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 0;
+  border-radius: var(--radius-lg);
 }
 
 .data-transfer-card h3 {
   margin: 0;
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   line-height: 1.25;
 }
 
 .data-transfer-card > p {
   margin: 8px 0 0;
   color: var(--text-muted);
-  font-size: 0.64rem;
+  font-size: 0.875rem;
   line-height: 1.65;
 }
 
@@ -42,8 +44,9 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 11px;
-  background: #141414;
+  background: var(--well);
   border: 1px solid var(--border);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -66,14 +69,14 @@
 
 .data-transfer-option-copy strong {
   color: var(--text);
-  font-size: 0.62rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .data-transfer-option-copy small {
   margin-top: 3px;
   color: var(--text-muted);
-  font-size: 0.56rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -97,8 +100,9 @@
   justify-content: space-between;
   gap: 14px;
   padding: 0 13px;
-  background: #141414;
+  background: var(--well);
   border: 1px solid var(--border);
+  border-radius: var(--radius);
   cursor: pointer;
   transition:
     border-color var(--transition-fast),
@@ -115,7 +119,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 0.61rem;
+  font-size: 0.875rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -123,10 +127,8 @@
 .data-transfer-file-action {
   flex: 0 0 auto;
   color: var(--accent);
-  font-size: 0.56rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.055em;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .data-transfer-actions {
@@ -145,11 +147,10 @@
   background: transparent;
   color: var(--text);
   border: 1px solid var(--border-hover);
+  border-radius: var(--radius);
   font-family: inherit;
-  font-size: 0.59rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.055em;
+  font-size: 0.8125rem;
+  font-weight: 600;
   cursor: pointer;
   transition:
     color var(--transition-fast),
@@ -166,14 +167,14 @@
 
 .data-transfer-button-primary {
   background: var(--accent);
-  color: #111;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 
 .data-transfer-button-primary:hover:not(:disabled),
 .data-transfer-button-primary:focus-visible:not(:disabled) {
   background: var(--accent-dark);
-  color: #111;
+  color: var(--on-accent);
   border-color: var(--accent-dark);
 }
 
@@ -187,7 +188,7 @@
   padding-top: 13px;
   color: var(--text-faint);
   border-top: 1px solid var(--border);
-  font-size: 0.56rem;
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 
@@ -195,7 +196,7 @@
   min-height: 18px;
   margin-top: 14px;
   color: var(--text-muted);
-  font-size: 0.6rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 

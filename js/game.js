@@ -745,6 +745,10 @@ document.addEventListener("DOMContentLoaded", () => {
     document.title = `${item.title} - Shelfmark`;
 
     setText(platformElement, game.platform);
+    platformElement?.style.setProperty(
+      "--platform",
+      window.ShelfmarkUI?.platformColor(game.platform) || "transparent",
+    );
 
     setText(titleElement, item.title);
 

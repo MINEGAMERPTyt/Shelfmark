@@ -1,0 +1,1088 @@
+/* ========================================
+   SHELFMARK
+   Interface components (see js/ui.js)
+
+   Load after the page stylesheets.
+======================================== */
+
+/* ========================================
+   SELECT
+======================================== */
+
+.sm-select {
+  position: relative;
+
+  min-width: 0;
+}
+
+/* The native element stays underneath as the source of truth. */
+.sm-select > select,
+.sm-date > .sm-native-date {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+
+  /* Page styles restore opacity on disabled fields. */
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+.sm-select-button {
+  width: 100%;
+  min-height: var(--control-height);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  padding: 0 11px 0 14px;
+
+  background: var(--surface);
+  color: var(--text);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  font-size: 0.9375rem;
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.sm-select-button svg,
+.sm-date-button svg,
+.sm-number-button svg,
+.sm-calendar svg {
+  width: 20px;
+  height: 20px;
+
+  flex: 0 0 auto;
+
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sm-select-button svg {
+  color: var(--text-muted);
+
+  transition: transform var(--transition-medium);
+}
+
+.sm-select-button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.sm-select-button:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.sm-select-button[aria-expanded="true"] {
+  background: var(--surface-light);
+  border-color: var(--border-hover);
+}
+
+.sm-select-button:disabled {
+  background: transparent;
+  color: var(--text-faint);
+
+  opacity: 1;
+}
+
+.sm-select-button:disabled svg {
+  opacity: 0.4;
+}
+
+.sm-select-button.is-placeholder {
+  color: var(--text-faint);
+}
+
+.sm-select-button.is-invalid,
+.form-field .sm-date-text.is-invalid {
+  border-color: var(--danger);
+}
+
+.sm-select-value {
+  min-width: 0;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Placement in toolbars ---------- */
+
+.filter-container .sm-select,
+.wishlist-filters .sm-select {
+  min-width: 168px;
+}
+
+.collection-page-size .sm-select,
+.wishlist-page-size .sm-select {
+  width: 84px;
+}
+
+.collection-page-size .sm-select-button,
+.wishlist-page-size .sm-select-button {
+  min-height: 40px;
+}
+
+.settings-preference .sm-select {
+  width: 220px;
+
+  flex: 0 0 auto;
+}
+
+/* ========================================
+   POPOVER AND SHEET
+======================================== */
+
+.sm-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+
+  pointer-events: none;
+}
+
+.sm-backdrop {
+  display: none;
+}
+
+.sm-popover {
+  position: fixed;
+
+  display: flex;
+  flex-direction: column;
+
+  max-width: calc(100vw - 20px);
+
+  overflow: hidden;
+
+  background: var(--surface-light);
+
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-lg);
+
+  box-shadow: var(--shadow-panel);
+
+  opacity: 0;
+  pointer-events: auto;
+
+  transform: translateY(calc(var(--motion-shift) * -0.4)) scale(var(--motion-scale));
+  transform-origin: 20% 0;
+
+  transition:
+    opacity 0.12s linear,
+    transform 0.22s var(--ease-out);
+}
+
+.sm-popover.is-above {
+  transform: translateY(calc(var(--motion-shift) * 0.4)) scale(var(--motion-scale));
+  transform-origin: 20% 100%;
+}
+
+.sm-layer.is-open .sm-popover {
+  opacity: 1;
+
+  transform: none;
+}
+
+.sm-layer.is-closing .sm-popover {
+  pointer-events: none;
+}
+
+.sm-sheet-title {
+  display: none;
+}
+
+.sm-layer.is-sheet {
+  pointer-events: auto;
+}
+
+.sm-layer.is-sheet.is-closing {
+  pointer-events: none;
+}
+
+.sm-layer.is-sheet .sm-backdrop {
+  position: absolute;
+  inset: 0;
+
+  display: block;
+
+  background: var(--scrim);
+
+  opacity: 0;
+
+  transition: opacity 0.2s linear;
+}
+
+.sm-layer.is-sheet.is-open .sm-backdrop {
+  opacity: 1;
+}
+
+.sm-layer.is-sheet .sm-popover {
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  max-width: none;
+  max-height: min(72dvh, 560px);
+
+  padding-bottom: env(safe-area-inset-bottom);
+
+  border-width: 1px 0 0;
+  border-radius: 16px 16px 0 0;
+
+  opacity: 1;
+
+  transform: translateY(100%);
+
+  transition: transform 0.32s var(--ease-out);
+}
+
+.sm-layer.is-sheet.is-open .sm-popover {
+  transform: none;
+}
+
+.sm-layer.is-sheet .sm-sheet-title {
+  display: block;
+
+  padding: 18px 20px 8px;
+
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+/* ---------- Options ---------- */
+
+.sm-select-panel {
+  padding: 0;
+}
+
+.sm-options {
+  min-height: 0;
+
+  flex: 1;
+
+  padding: 6px;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sm-options-search {
+  min-height: 44px;
+
+  flex: 0 0 auto;
+
+  padding: 0 16px;
+
+  background: transparent;
+  color: var(--text);
+
+  border: 0;
+  border-bottom: 1px solid var(--border-hover);
+  outline: 0;
+
+  font-size: 0.9375rem;
+}
+
+.sm-options-search::placeholder {
+  color: var(--text-faint);
+}
+
+.sm-option {
+  position: relative;
+
+  padding: 8px 36px 8px 10px;
+
+  border-radius: 6px;
+
+  font-size: 0.9375rem;
+  line-height: 1.35;
+
+  cursor: pointer;
+  user-select: none;
+  scroll-margin: 6px;
+}
+
+.sm-option[hidden] {
+  display: none;
+}
+
+.sm-option.is-placeholder {
+  color: var(--text-muted);
+}
+
+.sm-option.is-active {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.sm-option[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.sm-option[aria-selected="true"]::after {
+  content: "";
+
+  position: absolute;
+  right: 14px;
+  top: 50%;
+
+  width: 6px;
+  height: 11px;
+
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+
+  transform: translateY(-62%) rotate(45deg);
+}
+
+.sm-option[aria-disabled="true"] {
+  color: var(--text-faint);
+
+  cursor: not-allowed;
+}
+
+.sm-options-empty {
+  padding: 12px 10px;
+
+  color: var(--text-muted);
+
+  font-size: 0.9375rem;
+}
+
+.sm-layer.is-sheet .sm-options {
+  padding: 6px 10px 14px;
+}
+
+.sm-layer.is-sheet .sm-option {
+  padding: 13px 40px 13px 12px;
+
+  font-size: 1rem;
+}
+
+/* ========================================
+   DATE FIELD AND CALENDAR
+======================================== */
+
+.sm-date {
+  position: relative;
+}
+
+.form-field .sm-date-text {
+  padding-right: 52px;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.sm-date-button {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+
+  width: 40px;
+  height: 38px;
+
+  display: grid;
+  place-items: center;
+
+  background: transparent;
+  color: var(--text-muted);
+
+  border: 0;
+
+  cursor: pointer;
+
+  transform: translateY(-50%);
+
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.sm-date-button:hover,
+.sm-date-button[aria-expanded="true"] {
+  background: var(--surface-light);
+  color: var(--text);
+}
+
+.sm-field-error {
+  margin-top: 7px;
+
+  color: var(--danger);
+
+  font-size: 0.875rem;
+}
+
+.sm-calendar {
+  padding: 12px;
+
+  overflow-y: auto;
+}
+
+.sm-calendar button {
+  background: transparent;
+  color: inherit;
+
+  border: 0;
+
+  cursor: pointer;
+
+  transition: background 0.1s linear;
+}
+
+.sm-calendar button:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.sm-calendar button:focus-visible {
+  outline-offset: -2px;
+}
+
+.sm-calendar-head {
+  display: grid;
+  grid-template-columns: 38px 1fr 38px;
+  align-items: center;
+
+  margin-bottom: 8px;
+}
+
+.sm-calendar-step {
+  height: 38px;
+
+  display: grid;
+  place-items: center;
+}
+
+.sm-calendar-title {
+  height: 38px;
+
+  justify-self: center;
+
+  padding: 0 14px;
+
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.sm-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(36px, 1fr));
+
+  gap: 2px 0;
+}
+
+.sm-weekday {
+  padding: 4px 0 6px;
+
+  color: var(--text-faint);
+
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.sm-day {
+  height: 36px;
+
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sm-day.is-outside {
+  color: var(--text-faint);
+}
+
+.sm-day.is-today {
+  box-shadow: inset 0 0 0 1px var(--border-hover);
+}
+
+.sm-years {
+  min-height: 262px;
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 4px;
+}
+
+.sm-year {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sm-calendar .sm-day[aria-pressed="true"],
+.sm-calendar .sm-year[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+
+  font-weight: 650;
+}
+
+.sm-calendar-foot {
+  display: flex;
+  justify-content: space-between;
+
+  margin-top: 8px;
+  padding-top: 8px;
+
+  border-top: 1px solid var(--border-hover);
+}
+
+.sm-calendar-action {
+  min-height: 36px;
+
+  padding: 0 12px;
+
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.sm-layer.is-sheet .sm-calendar {
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+.sm-layer.is-sheet .sm-day {
+  height: 44px;
+
+  font-size: 1rem;
+}
+
+.sm-layer.is-sheet .sm-calendar-step,
+.sm-layer.is-sheet .sm-calendar-title,
+.sm-layer.is-sheet .sm-calendar-action {
+  height: 44px;
+}
+
+.sm-layer.is-sheet .sm-calendar-head {
+  grid-template-columns: 44px 1fr 44px;
+}
+
+/* ========================================
+   NUMBER FIELD
+======================================== */
+
+.sm-number {
+  position: relative;
+}
+
+.form-field .sm-number > input {
+  padding-right: 88px;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.sm-number-buttons {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+
+  display: flex;
+
+  transform: translateY(-50%);
+}
+
+.sm-number-button {
+  width: 38px;
+  height: 38px;
+
+  display: grid;
+  place-items: center;
+
+  background: transparent;
+  color: var(--text-muted);
+
+  border: 0;
+
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.sm-number-button:hover:not(:disabled) {
+  background: var(--surface-light);
+  color: var(--text);
+}
+
+.sm-number-button:active:not(:disabled) {
+  background: var(--border-hover);
+}
+
+/* ========================================
+   CHECKBOXES AND SWITCH
+======================================== */
+
+input[type="checkbox"] {
+  appearance: none;
+
+  width: 20px;
+  height: 20px;
+
+  flex: 0 0 auto;
+
+  display: inline-grid;
+  place-items: center;
+
+  background: var(--well);
+
+  border: 1px solid var(--border-hover);
+  border-radius: 5px;
+
+  cursor: pointer;
+
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+input[type="checkbox"]::before {
+  content: "";
+
+  width: 6px;
+  height: 11px;
+
+  margin-top: -3px;
+
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+
+  opacity: 0;
+
+  transform: rotate(45deg) scale(0.5);
+
+  transition:
+    opacity 0.08s linear,
+    transform 0.22s var(--ease-out);
+}
+
+input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+input[type="checkbox"]:checked::before {
+  opacity: 1;
+
+  transform: rotate(45deg);
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+
+  cursor: not-allowed;
+}
+
+.collection-share-toggle {
+  justify-content: space-between;
+  flex-direction: row-reverse;
+}
+
+.collection-share-toggle input[type="checkbox"] {
+  width: 44px;
+  height: 26px;
+
+  justify-items: start;
+
+  padding: 0 3px;
+
+  background: var(--surface-light);
+
+  border-radius: 999px;
+}
+
+.collection-share-toggle input[type="checkbox"]::before {
+  width: 18px;
+  height: 18px;
+
+  margin: 0;
+
+  background: var(--text-muted);
+
+  border: 0;
+  border-radius: 50%;
+
+  opacity: 1;
+
+  transform: none;
+}
+
+.collection-share-toggle input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+
+.collection-share-toggle input[type="checkbox"]:checked::before {
+  background: var(--on-accent);
+
+  transform: translateX(18px);
+}
+
+/* ========================================
+   SEARCH FIELD
+======================================== */
+
+input[type="search"] {
+  appearance: none;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+
+  width: 20px;
+  height: 20px;
+
+  background: var(--text-muted);
+
+  cursor: pointer;
+
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 6l8 8M14 6l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* ========================================
+   CONFIRM DIALOG AND NOTICES
+======================================== */
+
+.sm-dialog {
+  width: min(440px, calc(100% - 32px));
+
+  margin: auto;
+  padding: 24px;
+
+  background: var(--surface);
+  color: var(--text);
+
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-lg);
+
+  box-shadow: var(--shadow-panel);
+
+  opacity: 0;
+
+  transform: translateY(var(--motion-shift)) scale(var(--motion-scale));
+
+  transition:
+    opacity 0.18s linear,
+    transform 0.3s var(--ease-out),
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete;
+}
+
+.sm-dialog[open] {
+  opacity: 1;
+
+  transform: none;
+}
+
+.sm-dialog::backdrop {
+  background: var(--scrim);
+}
+
+@starting-style {
+  .sm-dialog[open] {
+    opacity: 0;
+
+    transform: translateY(var(--motion-shift)) scale(var(--motion-scale));
+  }
+}
+
+.sm-dialog h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.sm-dialog p {
+  margin-top: 10px;
+
+  color: var(--text-muted);
+}
+
+.sm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+
+  gap: 10px;
+
+  margin-top: 24px;
+}
+
+.sm-button-danger {
+  background: var(--danger-dark);
+  color: #fff;
+
+  border: 1px solid var(--danger-dark);
+}
+
+.sm-button-danger:hover {
+  background: var(--danger-bright);
+  border-color: var(--danger-bright);
+}
+
+.sm-notices {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 3200;
+
+  width: min(460px, calc(100% - 32px));
+
+  display: grid;
+
+  gap: 8px;
+
+  pointer-events: none;
+
+  transform: translateX(-50%);
+}
+
+.sm-notice {
+  padding: 13px 16px;
+
+  background: var(--surface-light);
+
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius);
+
+  box-shadow: var(--shadow-panel);
+
+  animation: sm-notice-in 0.3s var(--ease-out);
+
+  transition: opacity 0.2s linear;
+}
+
+.sm-notice.is-error {
+  border-color: var(--danger);
+}
+
+.sm-notice.is-leaving {
+  opacity: 0;
+}
+
+@keyframes sm-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-shift));
+  }
+}
+
+/* ========================================
+   PLATFORM COLOUR
+   The hinge edge of a case carries its system's colour.
+======================================== */
+
+.game-case::after {
+  content: "";
+
+  position: absolute;
+  inset: 0 auto 0 0;
+
+  width: 4px;
+
+  background: var(--platform, transparent);
+
+  pointer-events: none;
+}
+
+.collection-grid.list-view .game-case::after {
+  width: 3px;
+}
+
+.game-platform::before {
+  content: "";
+
+  width: 5px;
+  height: 1.05em;
+
+  background: var(--platform, var(--border-hover));
+
+  border-radius: 1px;
+}
+
+/* ========================================
+   EXPANDING PANEL
+======================================== */
+
+.collection-insights-details {
+  interpolate-size: allow-keywords;
+
+  height: auto;
+
+  overflow: clip;
+
+  transition:
+    height 0.36s var(--ease-out),
+    padding 0.36s var(--ease-out),
+    opacity 0.2s linear,
+    display 0.36s allow-discrete;
+}
+
+.collection-insights-details[hidden] {
+  height: 0;
+
+  padding-block: 0;
+
+  opacity: 0;
+}
+
+@starting-style {
+  .collection-insights-details {
+    height: 0;
+
+    padding-block: 0;
+
+    opacity: 0;
+  }
+}
+
+/* ========================================
+   INPUT METHOD
+======================================== */
+
+* {
+  scrollbar-color: var(--border-hover) transparent;
+  scrollbar-width: thin;
+}
+
+a,
+button,
+label,
+summary,
+input {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input[type="range"] {
+  touch-action: pan-y;
+}
+
+:is(a, button, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sm-options-search:focus-visible {
+  outline: 0;
+}
+
+@media (pointer: coarse) {
+  /* Below 16px, iOS zooms the page when a field gets focus. */
+  input,
+  textarea,
+  .form-field input,
+  .form-field textarea,
+  .auth-field input,
+  .search-container input,
+  .wishlist-search input,
+  .shared-controls input,
+  .collection-dialog-field input,
+  .collection-dialog-field textarea,
+  .collection-members-tools input,
+  .sm-options-search {
+    font-size: 1rem;
+  }
+
+  .collection-scope-button,
+  .collection-scope-action,
+  .collection-insights-toggle,
+  .collection-modal-close,
+  .collection-view-button,
+  .pagination-navigation,
+  .pagination-page,
+  .wishlist-card-action,
+  .wishlist-pagination-navigation,
+  .wishlist-pagination-page,
+  .collection-page-size .sm-select-button,
+  .wishlist-page-size .sm-select-button {
+    min-height: 44px;
+  }
+
+  .collection-view-button,
+  .pagination-page,
+  .cropper-control-button,
+  .collection-modal-close,
+  .collection-grid .game-case-view-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .collection-grid:not(.list-view) .game-card-info {
+    padding-right: 50px;
+  }
+
+  .cropper-range {
+    height: 36px !important;
+  }
+
+  .cropper-range::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+
+    margin-top: -11.5px;
+  }
+
+  .cropper-range::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* Without hover, the disc peeks out so it is not hidden forever. */
+@media (hover: none) {
+  .collection-grid:not(.list-view) .game-card:not(.media-primary) .game-disc,
+  .collection-grid:not(.list-view) .game-card:not(.media-primary) .game-cartridge {
+    opacity: 1;
+
+    transform: translate3d(8%, -50%, 0);
+  }
+
+  .game-card:hover .game-case {
+    box-shadow: var(--shadow-case);
+
+    transform: translate(-50%, -50%);
+  }
+
+  .game-card-link:active .game-card-visual {
+    scale: 0.98;
+  }
+
+  .game-card-visual {
+    transition: scale 0.2s var(--ease-out);
+  }
+}
+
+/* ========================================
+   SMALL SCREENS
+======================================== */
+
+@media (max-width: 850px) {
+  .filter-container .sm-select,
+  .wishlist-filters .sm-select {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .settings-preference .sm-select {
+    width: 100%;
+  }
+}

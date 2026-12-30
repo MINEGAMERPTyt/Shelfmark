@@ -658,13 +658,9 @@
     let cropperOffsetX = 0;
     let cropperOffsetY = 0;
 
-    let dragStartX = 0;
-    let dragStartY = 0;
+    const cropPointers = new Map();
 
-    let dragOriginX = 0;
-    let dragOriginY = 0;
-
-    let isDragging = false;
+    let drawQueued = false;
 
     let objectUrl = null;
 
@@ -878,7 +874,7 @@
         uploadBox.classList.remove("has-image");
 
         if (placeholder) {
-          placeholder.textContent = "SAVED IMAGE";
+          placeholder.textContent = "Saved image";
 
           placeholder.style.display = "";
         }
@@ -1499,7 +1495,7 @@
       cropperOffsetX = 0;
       cropperOffsetY = 0;
 
-      isDragging = false;
+      cropPointers.clear();
 
       cropperStage?.classList.remove("dragging");
     }
@@ -1890,47 +1886,105 @@
        DRAGGING
     =================================================== */
 
-    cropperStage?.addEventListener("pointerdown", (event) => {
-      if (!cropperImage) {
+    /* Pointer events can outrun the display, so draw once per frame. */
+    function queueDraw() {
+      if (drawQueued) {
         return;
       }
 
-      isDragging = true;
+      drawQueued = true;
+      requestAnimationFrame(() => {
+        drawQueued = false;
 
+        if (cropperImage) {
+          drawCropper();
+        }
+      });
+    }
+
+    /*
+      Scale around a point on the stage, so whatever is under the
+      cursor or between the fingers stays there.
+    */
+    function zoomAround(nextZoom, clientX, clientY) {
+      const minimum = parseFloat(cropperZoom?.min) || 0.35;
+      const maximum = parseFloat(cropperZoom?.max) || 3;
+      const next = Math.min(maximum, Math.max(minimum, nextZoom));
+      const ratio = next / cropperZoomValue;
+      const rect = getStageRect();
+      const x = clientX - (rect.left + rect.width / 2);
+      const y = clientY - (rect.top + rect.height / 2);
+
+      cropperOffsetX = x - (x - cropperOffsetX) * ratio;
+      cropperOffsetY = y - (y - cropperOffsetY) * ratio;
+      cropperZoomValue = next;
+
+      if (cropperZoom) {
+        cropperZoom.value = String(next);
+      }
+
+      updateControlDisplays();
+      clampOffsets();
+      queueDraw();
+    }
+
+    function getPointerSpan() {
+      const [first, second] = [...cropPointers.values()];
+
+      if (!second) {
+        return { x: first.x, y: first.y, distance: 0 };
+      }
+
+      return {
+        x: (first.x + second.x) / 2,
+        y: (first.y + second.y) / 2,
+        distance: Math.hypot(first.x - second.x, first.y - second.y),
+      };
+    }
+
+    cropperStage?.addEventListener("pointerdown", (event) => {
+      if (!cropperImage || event.button !== 0) {
+        return;
+      }
+
+      cropPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       cropperStage.classList.add("dragging");
-
-      dragStartX = event.clientX;
-
-      dragStartY = event.clientY;
-
-      dragOriginX = cropperOffsetX;
-
-      dragOriginY = cropperOffsetY;
-
       cropperStage.setPointerCapture(event.pointerId);
     });
 
     cropperStage?.addEventListener("pointermove", (event) => {
-      if (!isDragging) {
+      if (!cropPointers.has(event.pointerId)) {
         return;
       }
 
-      cropperOffsetX = dragOriginX + (event.clientX - dragStartX);
+      const before = getPointerSpan();
+      cropPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const after = getPointerSpan();
 
-      cropperOffsetY = dragOriginY + (event.clientY - dragStartY);
+      cropperOffsetX += after.x - before.x;
+      cropperOffsetY += after.y - before.y;
+
+      if (before.distance > 0 && after.distance > 0) {
+        zoomAround(
+          cropperZoomValue * (after.distance / before.distance),
+          after.x,
+          after.y,
+        );
+        return;
+      }
 
       clampOffsets();
-      drawCropper();
+      queueDraw();
     });
 
     function stopDragging(event) {
-      if (!isDragging) {
+      if (!cropPointers.delete(event.pointerId)) {
         return;
       }
 
-      isDragging = false;
-
-      cropperStage.classList.remove("dragging");
+      if (cropPointers.size === 0) {
+        cropperStage.classList.remove("dragging");
+      }
 
       try {
         cropperStage.releasePointerCapture(event.pointerId);
@@ -1942,6 +1996,58 @@
     cropperStage?.addEventListener("pointerup", stopDragging);
 
     cropperStage?.addEventListener("pointercancel", stopDragging);
+
+    cropperStage?.addEventListener(
+      "wheel",
+      (event) => {
+        if (!cropperImage) {
+          return;
+        }
+
+        event.preventDefault();
+
+        const unit = event.deltaMode === 1 ? 24 : 1;
+        const delta = Math.min(120, Math.max(-120, event.deltaY * unit));
+        const speed = event.ctrlKey ? 0.01 : 0.0014;
+
+        zoomAround(
+          cropperZoomValue * Math.exp(-delta * speed),
+          event.clientX,
+          event.clientY,
+        );
+      },
+      { passive: false },
+    );
+
+    if (cropperStage) {
+      cropperStage.tabIndex = 0;
+      cropperStage.setAttribute("role", "group");
+      cropperStage.setAttribute(
+        "aria-label",
+        "Photo position. Drag or use the arrow keys to move, scroll or pinch to zoom.",
+      );
+    }
+
+    cropperStage?.addEventListener("keydown", (event) => {
+      const step = event.shiftKey ? 20 : 4;
+      const moves = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      };
+      const move = moves[event.key];
+
+      if (!move || !cropperImage) {
+        return;
+      }
+
+      event.preventDefault();
+      cropperOffsetX += move[0];
+      cropperOffsetY += move[1];
+      clampOffsets();
+      queueDraw();
+    });
 
     /* ===================================================
        MODAL EVENTS

@@ -12,7 +12,6 @@
 }
 
 .legal-header {
-  min-height: 320px;
 
   display: flex;
   flex-direction: column;
@@ -20,6 +19,7 @@
   justify-content: center;
 
   border-bottom: 1px solid var(--border);
+  padding: 56px 0 32px;
 }
 
 .legal-eyebrow {
@@ -27,20 +27,15 @@
 
   color: var(--accent);
 
-  font-size: 0.66rem;
-  font-weight: 700;
-
-  text-transform: uppercase;
-
-  letter-spacing: 0.09em;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .legal-header h1 {
-  font-size: clamp(3.5rem, 7vw, 6rem);
-
-  line-height: 0.9;
-
-  letter-spacing: -0.07em;
+  font-size: var(--title-size);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-weight: 700;
 }
 
 .legal-header > p:last-child {
@@ -48,7 +43,7 @@
 
   color: var(--text-muted);
 
-  font-size: 0.68rem;
+  font-size: 0.9375rem;
 }
 
 .legal-content {
@@ -56,7 +51,7 @@
 }
 
 .legal-content section {
-  padding: 48px 0;
+  padding: 30px 0;
 
   border-bottom: 1px solid var(--border);
 }
@@ -66,7 +61,7 @@
 
   font-size: 1.2rem;
 
-  letter-spacing: -0.035em;
+  letter-spacing: -0.012em;
 }
 
 .legal-content p,
@@ -74,7 +69,7 @@
 .legal-content dd {
   color: var(--text-muted);
 
-  font-size: 0.78rem;
+  font-size: 0.9375rem;
   line-height: 1.75;
 }
 
@@ -111,12 +106,8 @@
 
   color: var(--text);
 
-  font-size: 0.68rem;
-  font-weight: 700;
-
-  text-transform: uppercase;
-
-  letter-spacing: 0.06em;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .legal-action {
@@ -131,16 +122,14 @@
 
   padding: 0 18px;
 
-  color: #ff7777;
+  color: var(--danger);
 
-  border: 1px solid rgba(255, 119, 119, 0.4);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
 
-  font-size: 0.62rem;
-  font-weight: 700;
+  border-radius: var(--radius);
 
-  text-transform: uppercase;
-
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+  font-weight: 600;
 
   transition:
     background var(--transition-fast),
@@ -148,9 +137,9 @@
 }
 
 .legal-action:hover {
-  background: rgba(255, 119, 119, 0.05);
+  background: color-mix(in srgb, var(--danger) 5%, transparent);
 
-  border-color: #ff7777;
+  border-color: var(--danger);
 }
 
 @media (max-width: 650px) {

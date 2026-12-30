@@ -9,7 +9,7 @@
 
     <meta name="robots" content="noindex, nofollow" />
 
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#18221f" />
 
     <link
       rel="icon"
@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="css/auth.css" />
     <link rel="stylesheet" href="css/data-transfer.css" />
     <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/ui.css" />
   </head>
 
   <body data-require-auth="true">
@@ -72,9 +73,8 @@
 
     <main class="account-page">
       <header class="account-header">
-        <p class="auth-eyebrow">Your account</p>
 
-        <h1>Settings.</h1>
+        <h1>Settings</h1>
       </header>
 
       <section class="account-section">
@@ -233,12 +233,13 @@
 
               <label class="settings-preference" for="setting-viewer-default">
                 <span class="settings-preference-copy">
-                  <strong>Physical viewer focus</strong>
-                  <small>Choose which object is selected first in the 3D viewer.</small>
+                  <strong>3D viewer opens with</strong>
+                  <small>Choose what the 3D viewer shows first.</small>
                 </span>
 
                 <select id="setting-viewer-default">
                   <option value="last">Last used</option>
+                  <option value="both">Case and media</option>
                   <option value="case">Case</option>
                   <option value="media">Disc / cartridge</option>
                 </select>
@@ -421,13 +422,12 @@
           <div class="settings-version">
             <span>Version</span>
 
-            <strong>v1.5.0</strong>
+            <strong>v2.0.0</strong>
           </div>
         </div>
 
         <div class="settings-divider">
           <div class="account-section">
-            <p class="auth-eyebrow auth-eyebrow-danger">Danger zone</p>
 
             <h2>Delete account</h2>
 
@@ -471,5 +471,6 @@
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script src="js/data-transfer.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/ui.js"></script>
   </body>
 </html>

@@ -3,121 +3,52 @@
    Global / Homepage Responsive Rules
 
    Page-specific responsive rules belong
-   in their respective CSS files:
-   - navbar.css
-   - auth.css
-   - collection.css
-   - forms.css
-   - game.css
+   in their respective CSS files.
 ======================================== */
 
-/* ========================================
-   TABLET
-======================================== */
+@media (max-width: 860px) {
+  .hero-content,
+  .record-section,
+  .about-section {
+    width: var(--page-width-mobile);
 
-@media (max-width: 800px) {
-  /* ---------- Homepage Hero ---------- */
-
-  .hero {
-    min-height: auto;
-
-    padding: 80px 0;
-
-    grid-template-columns: 1fr;
-
-    gap: 70px;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .hero h1 {
-    font-size: clamp(3.8rem, 17vw, 6rem);
-  }
+  .shelf-row {
+    height: 324px;
 
-  .hero-description {
-    font-size: 0.85rem;
-  }
-
-  .hero-visual {
     justify-content: flex-start;
+
+    padding: 0 16px;
   }
 
-  .archive-card {
-    width: min(85%, 330px);
+  .spine {
+    --mm: 1.5px;
   }
 
-  /* ---------- Homepage Intro ---------- */
+  .record-visual {
+    width: min(58%, 260px);
 
-  .intro-section {
-    margin-top: 40px;
-
-    padding: 70px 0;
-
-    grid-template-columns: 1fr;
-
-    gap: 40px;
+    margin-left: 0;
   }
 
-  /* ---------- Homepage Features ---------- */
-
-  .feature-section {
-    grid-template-columns: 1fr;
-
-    padding-bottom: 70px;
-  }
-
-  .feature {
-    padding: 30px 0;
-
-    border-left: 0;
-
-    border-bottom: 1px solid var(--border);
-  }
-
-  .feature:last-child {
-    border-right: 0;
-
-    border-bottom: 0;
-  }
-
-  .feature h3 {
-    margin-top: 30px;
-  }
-
-  /* ---------- Footer ---------- */
-
-  .site-footer {
-    flex-direction: column;
-
-    align-items: flex-start;
-
-    gap: 6px;
-  }
-}
-
-/* ========================================
-   MOBILE
-======================================== */
-
-@media (max-width: 450px) {
-  .hero,
-  .intro-section,
-  .feature-section,
   .site-footer {
     width: var(--page-width-mobile);
   }
+}
 
-  .hero {
-    padding: 60px 0;
-  }
-
-  .hero-actions {
-    flex-direction: column;
+@media (max-width: 560px) {
+  .record-fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hero-actions .button {
-    width: 100%;
+    flex: 1;
   }
 
-  .archive-card {
-    width: 90%;
+  .site-footer {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

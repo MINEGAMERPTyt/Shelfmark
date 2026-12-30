@@ -62,6 +62,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let currentPage = 1;
 
+  /* Identifies the newest render, so slower older ones can stop. */
+  let renderSequence = 0;
+
   let currentUser = null;
 
   /* =====================================================
@@ -74,6 +77,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function formatCurrency(value) {
+    /* Number(null) is 0, which would show an unset price as €0.00. */
+    if (value === null || value === undefined || value === "") {
+      return null;
+    }
+
     const number = Number(value);
 
     if (!Number.isFinite(number)) {
@@ -773,9 +781,12 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const confirmed = window.confirm(
-      `Remove "${item.title}" from your wishlist?`,
-    );
+    const confirmed = await window.ShelfmarkUI.confirm({
+      title: `Remove "${item.title}"?`,
+      message: "It will be deleted from your wishlist, including its photos.",
+      confirmLabel: "Remove",
+      danger: true,
+    });
 
     if (!confirmed) {
       return;
@@ -856,7 +867,10 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       console.error("Shelfmark wishlist delete error:", error);
 
-      window.alert("The wishlist item could not be removed. Please try again.");
+      window.ShelfmarkUI.notify(
+        "The wishlist item could not be removed. Try again.",
+        { error: true },
+      );
 
       button.disabled = false;
       button.textContent = originalText;
@@ -873,6 +887,10 @@ document.addEventListener("DOMContentLoaded", () => {
     card.className = "wishlist-card";
 
     card.dataset.itemId = item.id;
+    card.style.setProperty(
+      "--platform",
+      window.ShelfmarkUI?.platformColor(item.platform) || "transparent",
+    );
 
     /* ---------- Visual ---------- */
 
@@ -1069,8 +1087,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    grid.innerHTML = "";
-
     const total = wishlistItems.length;
 
     if (wishlistCount) {
@@ -1092,6 +1108,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (total === 0) {
+      grid.replaceChildren();
+
       if (controls) {
         controls.hidden = true;
       }
@@ -1131,6 +1149,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const filteredItems = sortItems(getFilteredItems());
 
     if (filteredItems.length === 0) {
+      grid.replaceChildren();
+
       if (results) {
         results.hidden = true;
       }
@@ -1196,9 +1216,9 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    visibleItems.forEach((item) => {
-      grid.appendChild(createWishlistCard(item));
-    });
+    const cards = visibleItems.map((item) => createWishlistCard(item));
+
+    window.ShelfmarkUI.animateList(grid, () => grid.replaceChildren(...cards));
 
     if (results) {
       results.hidden = false;

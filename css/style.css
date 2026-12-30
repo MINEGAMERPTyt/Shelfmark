@@ -3,26 +3,85 @@
    Global Design System
 ======================================== */
 
+/*
+  Archivo is served by jsDelivr, which already delivers the Supabase
+  client, so no additional third party is contacted.
+*/
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@5.3.0/files/archivo-latin-standard-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@5.3.0/files/archivo-latin-ext-standard-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@view-transition {
+  navigation: auto;
+}
+
 :root {
+  color-scheme: dark;
+
   /* ---------- Core palette ---------- */
 
-  --background: #111111;
+  --background: #18221f;
+  --well: #121a18;
 
-  --surface: #181818;
-  --surface-light: #222222;
+  --surface: #202c28;
+  --surface-light: #2c3a35;
 
-  --text: #f1f0eb;
-  --text-muted: #999994;
-  --text-faint: #666666;
+  --text: #eef1e8;
+  --text-muted: #aab7af;
+  --text-faint: #84938b;
 
-  --accent: #d6ff4b;
-  --accent-dark: #b8dc35;
+  --accent: #d9ec5c;
+  --accent-dark: #c5d845;
+  --on-accent: #18221f;
 
-  --border: #2b2b2b;
-  --border-hover: #444444;
+  /* Shelf-edge label stock */
+  --label: #f1dd8b;
+  --on-label: #2a2512;
 
-  --danger: #ff7777;
-  --danger-dark: #a83f3f;
+  --positive: #93d7a4;
+
+  --border: #33433d;
+  --border-hover: #50645c;
+
+  --danger: #ff9184;
+  --danger-dark: #a8413a;
+  --danger-bright: #bf4f46;
+
+  --scrim: rgba(9, 14, 12, 0.78);
+
+  /* ---------- Shape ---------- */
+
+  --radius: 7px;
+  --radius-lg: 11px;
+
+  --shadow-case: 0 1px 2px rgba(5, 9, 8, 0.4), 0 8px 18px -6px rgba(5, 9, 8, 0.55);
+  --shadow-case-lifted:
+    0 2px 4px rgba(5, 9, 8, 0.4), 0 22px 34px -10px rgba(5, 9, 8, 0.75);
+  --shadow-panel: 0 24px 64px -12px rgba(5, 9, 8, 0.7);
 
   /* ---------- Layout ---------- */
 
@@ -30,21 +89,26 @@
 
   --page-width: min(var(--max-width), calc(100% - 48px));
 
-  --page-width-mobile: min(var(--max-width), calc(100% - 30px));
+  --page-width-mobile: min(var(--max-width), calc(100% - 32px));
 
   /* ---------- Controls ---------- */
 
-  --control-height: 50px;
+  --control-height: 46px;
   --button-height: 46px;
 
   /* ---------- Typography ---------- */
 
-  --font-main: Arial, Helvetica, sans-serif;
+  --font-main:
+    "Archivo", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --title-size: clamp(2.1rem, 4.4vw, 3.4rem);
 
   /* ---------- Motion ---------- */
 
-  --transition-fast: 0.2s ease;
-  --transition-medium: 0.3s ease;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 0.16s cubic-bezier(0.3, 0.7, 0.4, 1);
+  --transition-medium: 0.32s var(--ease-out);
+  --motion-shift: 16px;
+  --motion-scale: 0.975;
 }
 
 /* ========================================
@@ -60,6 +124,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 90px;
 }
 
 body {
@@ -82,7 +147,7 @@ textarea {
 }
 
 button {
-  border-radius: 0;
+  border-radius: var(--radius);
 }
 
 a {
@@ -95,6 +160,24 @@ img {
   display: block;
 
   max-width: 100%;
+}
+
+.visually-hidden {
+  position: absolute;
+
+  width: 1px;
+  height: 1px;
+
+  padding: 0;
+  margin: -1px;
+
+  overflow: hidden;
+
+  clip: rect(0, 0, 0, 0);
+
+  white-space: nowrap;
+
+  border: 0;
 }
 
 /* ========================================
@@ -119,12 +202,8 @@ h3 {
 .eyebrow {
   color: var(--accent);
 
-  font-size: 0.66rem;
-  font-weight: 700;
-
-  text-transform: uppercase;
-
-  letter-spacing: 0.09em;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 /* ========================================
@@ -157,18 +236,14 @@ textarea:focus-visible {
 
   padding: 0 20px;
 
-  border-radius: 0;
+  border-radius: var(--radius);
 
   font-family: inherit;
 
-  font-size: 0.63rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
 
   line-height: 1;
-
-  text-transform: uppercase;
-
-  letter-spacing: 0.06em;
 
   cursor: pointer;
 
@@ -180,24 +255,16 @@ textarea:focus-visible {
     opacity var(--transition-fast);
 }
 
-.button:hover,
-.button-primary:hover,
-.button-secondary:hover {
-  transform: translateY(-1px);
-}
 
-.button:active,
-.button-primary:active,
-.button-secondary:active {
-  transform: translateY(0);
-}
 
 .button-primary {
   background: var(--accent);
 
-  color: var(--background);
+  color: var(--on-accent);
 
   border: 1px solid var(--accent);
+
+  border-radius: var(--radius-lg);
 }
 
 .button-primary:hover:not(:disabled) {
@@ -212,6 +279,8 @@ textarea:focus-visible {
   color: var(--text-muted);
 
   border: 1px solid var(--border);
+
+  border-radius: var(--radius-lg);
 }
 
 .button-secondary:hover {
@@ -238,236 +307,372 @@ button:disabled,
 ======================================== */
 
 .hero {
-  width: var(--page-width);
+  padding-top: clamp(40px, 7vw, 84px);
 
-  min-height: 680px;
+  overflow: hidden;
+}
+
+.hero-content {
+  width: var(--page-width);
 
   margin: 0 auto;
 
   display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  align-items: end;
 
-  grid-template-columns:
-    1.1fr
-    0.9fr;
-
-  align-items: center;
-
-  gap: 80px;
-}
-
-.hero-content {
-  max-width: 650px;
+  gap: 32px 64px;
 }
 
 .hero h1 {
-  margin-top: 18px;
-
-  font-size: clamp(4rem, 8vw, 7.5rem);
-
-  line-height: 0.88;
-
-  letter-spacing: -0.07em;
-}
-
-.hero h1 span {
-  color: var(--accent);
+  font-size: clamp(3.4rem, 9vw, 7rem);
+  font-stretch: 72%;
+  font-weight: 760;
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .hero-description {
-  max-width: 520px;
-
-  margin-top: 32px;
+  max-width: 44ch;
 
   color: var(--text-muted);
 
-  font-size: 0.9rem;
-  line-height: 1.7;
+  font-size: 1.0625rem;
+  line-height: 1.6;
 }
 
 .hero-actions {
   display: flex;
+  flex-wrap: wrap;
 
   gap: 10px;
 
-  margin-top: 36px;
+  margin-top: 24px;
 }
 
 /* ========================================
-   HOMEPAGE ARCHIVE CARD
+   HOMEPAGE SHELF
+   Heights follow the real cases, so formats line up unevenly
+   the way they do on an actual shelf.
 ======================================== */
 
-.hero-visual {
-  display: flex;
+.shelf {
+  position: relative;
 
+  margin-top: clamp(36px, 5vw, 64px);
+}
+
+.shelf-row {
+  height: 372px;
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: safe center;
+
+  gap: 2px;
+
+  margin: 0;
+  padding: 0 24px;
+
+  list-style: none;
+
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.shelf-row::-webkit-scrollbar {
+  display: none;
+}
+
+.spine {
+  --mm: 1.7px;
+
+  position: relative;
+
+  width: calc(var(--d) * var(--mm) * 1.75);
+  height: calc(var(--h) * var(--mm));
+
+  flex: 0 0 auto;
+
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+
+  background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.16),
+      transparent 14%,
+      transparent 82%,
+      rgba(0, 0, 0, 0.3)
+    )
+    var(--body);
+  color: var(--ink, #fff);
+
+  border-radius: 2px 2px 1px 1px;
+
+  transition: transform 0.38s var(--ease-out);
 }
 
-.archive-card {
-  width: min(100%, 360px);
+.spine-platform {
+  width: 100%;
 
-  padding: 18px;
+  padding: 7px 0 6px;
 
-  background: var(--surface);
+  background: var(--band);
+  color: var(--band-ink, #fff);
 
-  border: 1px solid var(--border);
-
-  box-shadow: 25px 25px 0 #0a0a0a;
-
-  transform: rotate(3deg);
-}
-
-.archive-card-label {
-  display: flex;
-
-  justify-content: space-between;
-
-  color: var(--text-muted);
-
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
+  font-stretch: 70%;
   font-weight: 700;
-
-  text-transform: uppercase;
-
-  letter-spacing: 0.1em;
-}
-
-.archive-card-placeholder {
-  aspect-ratio: 1 / 1.25;
-
-  margin-top: 18px;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  background: var(--surface-light);
-}
-
-.archive-card-placeholder span {
-  color: var(--accent);
-
-  font-size: 8rem;
-  font-weight: 900;
-
   line-height: 1;
-
-  letter-spacing: -0.1em;
+  text-align: center;
 }
 
-.archive-card-info {
+.spine-title {
+  min-height: 0;
+
+  flex: 1;
+
+  padding: 12px 0;
+
+  overflow: hidden;
+
+  font-size: 1rem;
+  font-stretch: 68%;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+
+  writing-mode: vertical-rl;
+}
+
+/* Keeps the case on the shelf while it is pulled up. */
+.spine::after {
+  content: "";
+
+  position: absolute;
+  inset: 100% 0 auto;
+
+  height: 20px;
+
+  background: inherit;
+}
+
+.spine.is-raised {
+  transform: translateY(-18px);
+}
+
+.spine-leaning {
+  margin: 0 20px 0 26px;
+
+  transform: rotate(-6deg);
+  transform-origin: 0 100%;
+}
+
+.spine-leaning.is-raised {
+  transform: rotate(-6deg) translateY(-18px);
+}
+
+.shelf-board {
+  position: relative;
+
+  height: 46px;
+
+  background: linear-gradient(var(--border-hover), var(--surface-light) 3px, var(--surface));
+
+  box-shadow: 0 18px 30px -10px rgba(5, 9, 8, 0.6);
+}
+
+.shelf-label {
+  position: absolute;
+  left: 0;
+  top: 8px;
+
+  max-width: calc(100vw - 32px);
+
   display: flex;
+  align-items: baseline;
 
-  align-items: center;
-  justify-content: space-between;
+  gap: 10px;
 
-  padding-top: 18px;
+  padding: 6px 13px 7px;
 
-  font-size: 0.75rem;
+  background: var(--label);
+  color: var(--on-label);
+
+  border-radius: 3px;
+
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  transform: translateX(var(--label-x, 24px));
+
+  transition: transform 0.45s var(--ease-out);
 }
 
-.archive-card-info span {
-  color: var(--text-muted);
+.shelf-label strong {
+  overflow: hidden;
+
+  font-stretch: 85%;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.shelf-label span {
+  font-size: 0.8125rem;
+}
+
+html[data-motion-effective="full"] .spine {
+  animation: spine-shelve 0.6s var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 18ms);
+}
+
+@keyframes spine-shelve {
+  from {
+    opacity: 0;
+    translate: 0 -46px;
+  }
 }
 
 /* ========================================
-   HOMEPAGE INTRO
+   HOMEPAGE RECORD
 ======================================== */
 
-.intro-section {
+.record-section,
+.about-section {
   width: var(--page-width);
 
-  margin: 100px auto 0;
+  margin: 0 auto;
+}
 
-  padding: 100px 0;
+.record-section {
+  padding: clamp(72px, 10vw, 128px) 0 clamp(56px, 8vw, 96px);
 
   display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
 
-  grid-template-columns:
-    1fr
-    1fr;
+  gap: 40px clamp(48px, 9vw, 120px);
+}
 
-  gap: 80px;
+.record-visual {
+  position: relative;
+
+  width: min(72%, 320px);
+
+  margin-left: 4%;
+}
+
+.record-visual .record-cover {
+  position: relative;
+  z-index: 2;
+
+  width: 100%;
+
+  border-radius: 3px;
+
+  box-shadow: var(--shadow-case-lifted);
+}
+
+.record-visual .record-disc {
+  position: absolute;
+  right: -40%;
+  top: 50%;
+
+  width: 84%;
+
+  border-radius: 50%;
+
+  transform: translateY(-50%) rotate(calc(var(--disc-turn, 0) * 1deg));
+}
+
+.record-section h2,
+.about-section h2 {
+  max-width: 18ch;
+
+  font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+  font-stretch: 88%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.record-intro {
+  max-width: 54ch;
+
+  margin-top: 16px;
+
+  color: var(--text-muted);
+
+  line-height: 1.65;
+}
+
+.record-fields {
+  margin: 28px 0 0;
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  column-gap: 32px;
+}
+
+.record-fields > div {
+  display: flex;
+  justify-content: space-between;
+
+  gap: 16px;
+
+  padding: 11px 0;
 
   border-top: 1px solid var(--border);
 }
 
-.section-heading h2 {
-  max-width: 500px;
+.record-fields dt {
+  color: var(--text-muted);
+}
 
+.record-fields dd {
+  margin: 0;
+
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-caption {
   margin-top: 14px;
 
-  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  color: var(--text-faint);
 
-  letter-spacing: -0.05em;
+  font-size: 0.875rem;
 }
 
-.intro-text {
-  max-width: 500px;
-
-  color: var(--text-muted);
-
-  font-size: 0.9rem;
-  line-height: 1.75;
-}
-
-.intro-text p + p {
-  margin-top: 20px;
-}
-
-/* ========================================
-   HOMEPAGE FEATURES
-======================================== */
-
-.feature-section {
-  width: var(--page-width);
-
-  margin: 0 auto;
-
-  padding-bottom: 120px;
+.about-section {
+  padding: 0 0 clamp(72px, 10vw, 120px);
 
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-
-  border-bottom: 1px solid var(--border);
+  gap: 40px clamp(48px, 8vw, 104px);
 }
 
-.feature {
-  padding: 30px;
-
-  border-left: 1px solid var(--border);
-}
-
-.feature:last-child {
-  border-right: 1px solid var(--border);
-}
-
-.feature-number {
-  color: var(--accent);
-
-  font-size: 0.65rem;
-  font-weight: 700;
-
-  letter-spacing: 0.07em;
-}
-
-.feature h3 {
-  margin-top: 55px;
+.about-section h2 {
+  max-width: none;
 
   font-size: 1.4rem;
-
-  letter-spacing: -0.035em;
 }
 
-.feature p {
-  margin-top: 14px;
+.about-section p {
+  max-width: 58ch;
+
+  margin-top: 12px;
 
   color: var(--text-muted);
 
-  font-size: 0.78rem;
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 /* ========================================
@@ -490,7 +695,7 @@ button:disabled,
 
   color: var(--text-muted);
 
-  font-size: 0.65rem;
+  font-size: 0.875rem;
 
   border-top: 0;
 }
@@ -504,7 +709,7 @@ select {
   color: var(--text);
 
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius);
 
   outline: none;
 
@@ -525,23 +730,6 @@ select:focus {
   border-color: var(--accent);
 
   background: var(--surface-light);
-}
-
-/* Dropdown options */
-
-select option {
-  background: var(--surface);
-  color: var(--text);
-}
-
-/*
-  Supported by some browsers,
-  but not reliably by all of them.
-*/
-
-select option:checked {
-  background: var(--accent);
-  color: var(--background);
 }
 
 /* ========================================
@@ -569,10 +757,8 @@ select option:checked {
 
   color: var(--accent);
 
-  font-size: 0.7rem;
-  font-weight: 800;
-
-  letter-spacing: 0.1em;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .error-content h1 {
@@ -580,7 +766,7 @@ select option:checked {
 
   line-height: 0.88;
 
-  letter-spacing: -0.07em;
+  letter-spacing: -0.025em;
 }
 
 .error-description {
@@ -590,7 +776,7 @@ select option:checked {
 
   color: var(--text-muted);
 
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   line-height: 1.7;
 }
 
@@ -615,12 +801,8 @@ select option:checked {
 .site-footer-links a {
   color: var(--text-muted);
 
-  font-size: 0.62rem;
-  font-weight: 700;
-
-  text-transform: uppercase;
-
-  letter-spacing: 0.05em;
+  font-size: 0.875rem;
+  font-weight: 600;
 
   transition: color var(--transition-fast);
 }
@@ -647,121 +829,111 @@ select option:checked {
 
 /* ========================================
    SHELFMARK MOTION SYSTEM
-   Archive-inspired, transform/opacity only.
+   Pages cross-fade, panels grow from where they were opened, and
+   cards travel to their new place. Transform and opacity only.
 ======================================== */
-
-html[data-motion-effective="full"] {
-  --transition-fast: 0.18s cubic-bezier(0.2, 0.75, 0.25, 1);
-  --transition-medium: 0.28s cubic-bezier(0.2, 0.75, 0.25, 1);
-}
 
 html[data-motion-effective="reduced"] {
   --transition-fast: 0.1s linear;
   --transition-medium: 0.14s linear;
+  --motion-shift: 0px;
+  --motion-scale: 1;
+
+  scroll-behavior: auto;
 }
 
-html[data-motion-effective="full"] body.shelfmark-motion-mounted:not(.shelfmark-motion-ready)
-  .shelfmark-motion-target {
-  opacity: 0;
-  transform: translate3d(-8px, 0, 0);
+::view-transition-old(root) {
+  animation: page-leave 0.12s linear both;
 }
 
-html[data-motion-effective="full"] body.shelfmark-motion-ready
-  .shelfmark-motion-target {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition:
-    opacity 0.28s cubic-bezier(0.2, 0.75, 0.25, 1),
-    transform 0.34s cubic-bezier(0.16, 0.8, 0.25, 1);
-  transition-delay: var(--shelfmark-motion-delay, 0ms);
+::view-transition-new(root) {
+  animation: page-enter 0.24s 0.05s var(--ease-out) both;
 }
 
-html[data-motion-effective="reduced"] body.shelfmark-motion-mounted:not(.shelfmark-motion-ready)
-  .shelfmark-motion-target {
-  opacity: 0;
+@keyframes page-leave {
+  to {
+    opacity: 0;
+  }
 }
 
-html[data-motion-effective="reduced"] body.shelfmark-motion-ready
-  .shelfmark-motion-target {
-  opacity: 1;
-  transition: opacity 0.12s linear;
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--motion-shift) * 0.5));
+  }
 }
 
-html[data-motion-effective="full"] .game-card,
-html[data-motion-effective="full"] .wishlist-card,
-html[data-motion-effective="full"] .shared-card,
-html[data-motion-effective="full"] .collection-scope-card,
-html[data-motion-effective="full"] .data-transfer-card {
-  animation: shelfmark-catalog-register 0.3s cubic-bezier(0.16, 0.8, 0.25, 1) backwards;
-}
+/* Buttons answer a press immediately and ease back on release. */
 
-html[data-motion-effective="reduced"] .game-card,
-html[data-motion-effective="reduced"] .wishlist-card,
-html[data-motion-effective="reduced"] .shared-card,
-html[data-motion-effective="reduced"] .collection-scope-card,
-html[data-motion-effective="reduced"] .data-transfer-card {
-  animation: shelfmark-catalog-register-reduced 0.12s linear backwards;
-}
-
-html[data-motion-effective="full"] :is(
+:is(
     .button,
     .button-primary,
     .button-secondary,
+    .button-danger,
     .auth-submit,
     .account-link,
-    .collection-view-button,
+    .form-button-secondary,
+    .collection-scope-button,
     .pagination-page,
-    .pagination-button,
-    .settings-reset-button
-  ):active {
-  transform: translate3d(0, 1px, 0) scale(0.995);
+    .pagination-navigation,
+    .data-transfer-button,
+    .wishlist-card-action
+  ):active:not(:disabled) {
+  scale: 0.97;
+  transition-duration: 0.05s;
 }
 
-html[data-motion-effective="full"] :is(
-    .eyebrow,
-    .auth-eyebrow,
-    .collection-eyebrow,
-    .case-viewer-eyebrow
-  ) {
+/*
+  `hidden` panels and dialogs fade both ways. Browsers without
+  discrete display transitions simply switch, as before.
+*/
+
+.collection-modal,
+.case-viewer-modal {
   transition:
-    letter-spacing 0.22s ease,
-    color 0.22s ease;
+    opacity 0.2s linear,
+    display 0.2s allow-discrete;
 }
 
-html[data-motion-effective="full"] :is(
-    .eyebrow,
-    .auth-eyebrow,
-    .collection-eyebrow,
-    .case-viewer-eyebrow
-  ):hover {
-  letter-spacing: 0.115em;
+.collection-modal > *,
+.case-viewer-modal > * {
+  transition:
+    transform 0.34s var(--ease-out),
+    opacity 0.2s linear;
 }
 
-@keyframes shelfmark-catalog-register {
-  0% {
-    opacity: 0;
-    translate: -6px 0;
-  }
-
-  65% {
-    opacity: 1;
-    translate: 1px 0;
-  }
-
-  100% {
-    opacity: 1;
-    translate: 0 0;
-  }
+.collection-modal[hidden],
+.case-viewer-modal[hidden] {
+  opacity: 0;
+  pointer-events: none;
 }
 
-@keyframes shelfmark-catalog-register-reduced {
-  from {
+.collection-modal[hidden] > *,
+.case-viewer-modal[hidden] > * {
+  transform: translateY(var(--motion-shift)) scale(var(--motion-scale));
+}
+
+@starting-style {
+  .collection-modal,
+  .case-viewer-modal {
     opacity: 0;
   }
 
-  to {
-    opacity: 1;
+  .collection-modal > *,
+  .case-viewer-modal > * {
+    transform: translateY(var(--motion-shift)) scale(var(--motion-scale));
   }
+}
+
+.delete-modal .delete-dialog,
+.cropper-modal .cropper-dialog {
+  transform: translateY(var(--motion-shift)) scale(var(--motion-scale));
+  transition: transform 0.34s var(--ease-out);
+}
+
+.delete-modal.visible .delete-dialog,
+.cropper-modal.visible .cropper-dialog {
+  transform: none;
 }
 
 html[data-motion-effective="off"] {
@@ -770,56 +942,11 @@ html[data-motion-effective="off"] {
 
 html[data-motion-effective="off"] *,
 html[data-motion-effective="off"] *::before,
-html[data-motion-effective="off"] *::after {
+html[data-motion-effective="off"] *::after,
+html[data-motion-effective="off"]::view-transition-group(*),
+html[data-motion-effective="off"]::view-transition-old(*),
+html[data-motion-effective="off"]::view-transition-new(*) {
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-motion-preference="system"] *,
-  html[data-motion-preference="system"] *::before,
-  html[data-motion-preference="system"] *::after {
-    scroll-behavior: auto !important;
-  }
-}
-
-html[data-motion-effective="full"] .collection-modal:not([hidden]) [role="dialog"],
-html[data-motion-effective="full"] .case-viewer-modal:not([hidden]) [role="dialog"],
-html[data-motion-effective="full"] .delete-modal.visible [role="dialog"],
-html[data-motion-effective="full"] .cropper-modal.visible .cropper-dialog {
-  animation: shelfmark-dialog-register 0.22s cubic-bezier(0.16, 0.8, 0.25, 1) both;
-}
-
-html[data-motion-effective="reduced"] .collection-modal:not([hidden]) [role="dialog"],
-html[data-motion-effective="reduced"] .case-viewer-modal:not([hidden]) [role="dialog"],
-html[data-motion-effective="reduced"] .delete-modal.visible [role="dialog"],
-html[data-motion-effective="reduced"] .cropper-modal.visible .cropper-dialog {
-  animation: shelfmark-dialog-register-reduced 0.1s linear both;
-}
-
-@keyframes shelfmark-dialog-register {
-  from {
-    opacity: 0;
-    transform: translate3d(7px, 0, 0) scale(0.992);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes shelfmark-dialog-register-reduced {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-html[data-motion-effective="reduced"] {
-  scroll-behavior: auto;
 }

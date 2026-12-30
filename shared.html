@@ -11,7 +11,7 @@
 
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#18221f" />
 
     <title>Shared Collection - Shelfmark</title>
 
@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="css/case-viewer.css" />
     <link rel="stylesheet" href="css/shared.css" />
     <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/ui.css" />
   </head>
 
   <body>
@@ -80,7 +81,6 @@
     <main class="shared-page">
       <section class="shared-state" id="shared-state" aria-live="polite">
         <div class="collection-state-mark">S</div>
-        <p class="eyebrow">SHARED SHELFMARK</p>
         <h1 id="shared-state-title">Loading collection…</h1>
         <p id="shared-state-message">
           Retrieving this Shelfmark collection.
@@ -90,7 +90,6 @@
       <div id="shared-content" hidden>
         <section class="shared-header">
           <div>
-            <p class="eyebrow">SHARED SHELFMARK</p>
             <p class="shared-owner" id="shared-owner"></p>
             <h1 id="shared-title">Collection</h1>
             <p class="shared-description" id="shared-description" hidden></p>
@@ -120,7 +119,7 @@
           <input
             type="search"
             id="shared-search"
-            placeholder="Search this collection..."
+            placeholder="Search this collection"
             autocomplete="off"
           />
 
@@ -212,7 +211,9 @@
     <script src="js/supabase.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/ui.js"></script>
     <script src="js/formats.js"></script>
+    <script src="js/case-renderer.js"></script>
     <script src="js/case-viewer.js"></script>
     <script src="js/shared.js"></script>
   </body>
