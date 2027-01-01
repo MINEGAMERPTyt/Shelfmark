@@ -6,6 +6,19 @@ const SUPABASE_URL = "https://vshszzwqibypadclqzao.supabase.co";
 
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Pr5InB66dPuZ74VOq8_u3Q_3H_YJKOd";
 
+/*
+  Cloudflare Turnstile site key (public, safe to commit).
+  Leave empty to run without CAPTCHA. Fill it in and publish the site
+  BEFORE enabling CAPTCHA in the Supabase dashboard.
+*/
+const TURNSTILE_SITE_KEY = "";
+
+window.ShelfmarkConfig = {
+  url: SUPABASE_URL,
+  key: SUPABASE_PUBLISHABLE_KEY,
+  turnstileSiteKey: TURNSTILE_SITE_KEY,
+};
+
 window.shelfmarkSupabase = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY,

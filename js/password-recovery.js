@@ -37,6 +37,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  const security = window.ShelfmarkSecurity;
+  const requestCaptcha = security.mountCaptcha(requestForm);
+
   requestForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -61,6 +64,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
         redirectTo,
+        captchaToken: await requestCaptcha.getToken(),
       });
 
       if (error) {
@@ -86,10 +90,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       setMessage(
         requestMessage,
-        "The recovery email could not be sent. Please try again.",
+        security.describeError(error) ||
+          "The recovery email could not be sent. Please try again.",
         "error",
       );
     } finally {
+      requestCaptcha.reset();
       requestButton.disabled = false;
 
       requestButton.textContent = "Send recovery link";
@@ -114,6 +120,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const updateButton = document.getElementById("password-update-submit");
 
+  const codeField = document.getElementById("recovery-code-field");
+  const codeInput = document.getElementById("recovery-code");
+
   let recoveryReady = false;
 
   function enableRecoveryForm() {
@@ -124,6 +133,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     setMessage(updateMessage, "");
+
+    /* Accounts with two-step login also need a code to change the password. */
+    security.needsCode().then((needed) => {
+      codeField.hidden = !needed;
+    });
   }
 
   /* ----------------------------------------
@@ -211,11 +225,41 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
+    const code = codeInput.value.replace(/\s/g, "");
+
+    if (!codeField.hidden && !/^\d{6}$/.test(code)) {
+      setMessage(
+        updateMessage,
+        "Enter the 6-digit code from your authenticator app.",
+        "error",
+      );
+      codeInput.focus();
+      return;
+    }
+
     updateButton.disabled = true;
 
     updateButton.textContent = "Updating…";
 
     try {
+      if (await security.isBreachedPassword(password)) {
+        setMessage(updateMessage, security.BREACHED_MESSAGE, "error");
+        passwordInput.focus();
+        updateButton.disabled = false;
+        updateButton.textContent = "Update password";
+        return;
+      }
+
+      if (!codeField.hidden) {
+        const codeError = await security.verifyCode(code);
+
+        if (codeError) {
+          throw codeError;
+        }
+
+        codeField.hidden = true;
+      }
+
       const { error } = await supabaseClient.auth.updateUser({
         password,
       });
@@ -240,7 +284,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       setMessage(
         updateMessage,
-        "Your password could not be updated. Request a new recovery link and try again.",
+        security.describeError(error) ||
+          "Your password could not be updated. Request a new recovery link and try again.",
         "error",
       );
 

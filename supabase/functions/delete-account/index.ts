@@ -112,6 +112,19 @@ async function removeStorageFiles(
   }
 }
 
+function getAssuranceLevel(authorization: string) {
+  try {
+    const payload = authorization
+      .split(".")[1]
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
+
+    return JSON.parse(atob(payload)).aal || "";
+  } catch {
+    return "";
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", {
@@ -185,6 +198,27 @@ Deno.serve(async (request) => {
           error: "Invalid account session.",
         },
         401,
+      );
+    }
+
+    /* ==================================
+         TWO-STEP LOGIN
+
+         getUser() has already verified this token, so its claims
+         can be trusted here. Accounts with two-step login must have
+         entered their code in this session.
+      ================================== */
+
+    const hasTwoStep = (user.factors || []).some(
+      (factor) => factor.status === "verified",
+    );
+
+    if (hasTwoStep && getAssuranceLevel(authorization) !== "aal2") {
+      return jsonResponse(
+        {
+          error: "Two-step verification required.",
+        },
+        403,
       );
     }
 

@@ -9,7 +9,7 @@
 
   const BACKUP_KIND = "shelfmark-backup";
   const BACKUP_FORMAT_VERSION = 1;
-  const SOURCE_APP_VERSION = "2.0.0";
+  const SOURCE_APP_VERSION = "2.1.0";
   const PAGE_SIZE = 500;
 
   const collectionCheckbox = document.getElementById(

@@ -20,6 +20,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentUser = null;
   let currentProfile = null;
 
+  /* Loaded only on the pages with account forms. */
+  const security = window.ShelfmarkSecurity;
+
   /* =========================================================
      ELEMENTS
   ========================================================= */
@@ -297,6 +300,19 @@ document.addEventListener("DOMContentLoaded", () => {
      PAGE PROTECTION
   ========================================================= */
 
+  /*
+    True when the password was accepted but the account also needs a code
+    from an authenticator app.
+  */
+  async function isWaitingForCode() {
+    const { data, error } =
+      await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+
+    return (
+      !error && data?.nextLevel === "aal2" && data.currentLevel !== "aal2"
+    );
+  }
+
   function handlePageProtection(user) {
     const requiresAuth = document.body.dataset.requireAuth === "true";
 
@@ -343,6 +359,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     currentUser = user || null;
 
+    if (currentUser && (await isWaitingForCode())) {
+      currentUser = null;
+      showCodeStep();
+    }
+
     /*
       Update navbar / page visibility immediately.
     */
@@ -373,6 +394,128 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const registerForm = document.getElementById("register-form");
 
+  const registerCaptcha = security?.mountCaptcha(registerForm);
+
+  /* The card on the shelf carries the name being typed. */
+  const registerShelfName = document.getElementById("register-shelf-name");
+  const registerUsername = document.getElementById("register-username");
+
+  registerUsername?.addEventListener("input", () => {
+    const name = registerUsername.value.trim();
+
+    registerShelfName.textContent = name ? `${name}’s shelf` : "Your shelf";
+  });
+
+  const passwordMeter = document.getElementById("password-meter");
+
+  function updatePasswordMeter() {
+    if (!passwordMeter) {
+      return;
+    }
+
+    const password = document.getElementById("register-password").value;
+    const { level, text } = security.ratePassword(password);
+
+    passwordMeter.dataset.level = password ? String(level) : "";
+    document.getElementById("password-meter-text").textContent = text;
+  }
+
+  document
+    .getElementById("register-password")
+    ?.addEventListener("input", updatePasswordMeter);
+
+  /* =========================================================
+     CONFIRMATION EMAIL
+  ========================================================= */
+
+  const RESEND_WAIT_SECONDS = 60;
+
+  function getConfirmationUrl() {
+    return new URL("login.html?confirmed=1", window.location.href).href;
+  }
+
+  async function resendConfirmation(email, captcha) {
+    try {
+      const { error } = await supabaseClient.auth.resend({
+        type: "signup",
+        email,
+        options: {
+          emailRedirectTo: getConfirmationUrl(),
+          captchaToken: await captcha.getToken(),
+        },
+      });
+
+      return error;
+    } catch (error) {
+      return error;
+    } finally {
+      captcha.reset();
+    }
+  }
+
+  function startResendCountdown(button) {
+    let seconds = RESEND_WAIT_SECONDS;
+
+    function tick() {
+      button.disabled = seconds > 0;
+      button.textContent =
+        seconds > 0 ? `Send again in ${seconds}s` : "Send the email again";
+
+      if (seconds > 0) {
+        seconds -= 1;
+        window.setTimeout(tick, 1000);
+      }
+    }
+
+    tick();
+  }
+
+  const resendForm = document.getElementById("resend-form");
+  let resendCaptcha = null;
+  let registeredEmail = "";
+
+  function showConfirmationStep(email) {
+    registeredEmail = email;
+    resendCaptcha ||= security.mountCaptcha(resendForm);
+    document.getElementById("register-start").hidden = true;
+    document.getElementById("register-done").hidden = false;
+    document.getElementById("register-sent-email").textContent = email;
+    startResendCountdown(resendForm.querySelector('button[type="submit"]'));
+    document.getElementById("register-done-title").focus();
+  }
+
+  resendForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const button = resendForm.querySelector('button[type="submit"]');
+    const message = document.getElementById("resend-message");
+
+    button.disabled = true;
+
+    const error = await resendConfirmation(registeredEmail, resendCaptcha);
+
+    if (error) {
+      console.error("Shelfmark confirmation email error:", error);
+      setMessage(
+        message,
+        security.describeError(error) ||
+          "The email could not be sent. Please try again later.",
+        "error",
+      );
+      button.disabled = false;
+      return;
+    }
+
+    setMessage(message, "Sent. It can take a few minutes to arrive.", "success");
+    startResendCountdown(button);
+  });
+
+  document.getElementById("register-restart")?.addEventListener("click", () => {
+    document.getElementById("register-done").hidden = true;
+    document.getElementById("register-start").hidden = false;
+    document.getElementById("register-email").focus();
+  });
+
   registerForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -381,10 +524,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const emailInput = document.getElementById("register-email");
 
     const passwordInput = document.getElementById("register-password");
-
-    const confirmPasswordInput = document.getElementById(
-      "register-confirm-password",
-    );
 
     const message = document.getElementById("auth-message");
 
@@ -396,7 +535,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const password = passwordInput?.value || "";
 
-    const confirmPassword = confirmPasswordInput?.value || "";
 
     setMessage(message, "");
     clearFieldErrors(registerForm);
@@ -470,38 +608,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* =====================================================
-         CONFIRM PASSWORD
-      ===================================================== */
-
-    if (!confirmPassword) {
-      setMessage(message, "Confirm your password.", "error");
-
-      focusInvalidField(confirmPasswordInput);
-
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setMessage(message, "The passwords do not match.", "error");
-
-      markFieldInvalid(passwordInput);
-
-      focusInvalidField(confirmPasswordInput);
-
-      return;
-    }
-
-    /* =====================================================
          CREATE ACCOUNT
       ===================================================== */
 
     setButtonLoading(submitButton, true, "Creating account…");
 
     try {
-      const redirectUrl = new URL(
-        "login.html?confirmed=1",
-        window.location.href,
-      ).href;
+      if (await security.isBreachedPassword(password)) {
+        setMessage(message, security.BREACHED_MESSAGE, "error");
+        focusInvalidField(passwordInput);
+        return;
+      }
+
+      const captchaToken = await registerCaptcha.getToken();
+
+      const redirectUrl = getConfirmationUrl();
 
       const { data, error } = await supabaseClient.auth.signUp({
         email,
@@ -513,6 +634,7 @@ document.addEventListener("DOMContentLoaded", () => {
           },
 
           emailRedirectTo: redirectUrl,
+          captchaToken,
         },
       });
 
@@ -531,16 +653,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       registerForm.reset();
-
-      clearFieldErrors(registerForm);
-
-      setMessage(
-        message,
-        "Account created. Check your email and confirm your address before logging in.",
-        "success",
-      );
+      updatePasswordMeter();
+      showConfirmationStep(email);
     } catch (error) {
       console.error("Shelfmark registration error:", error);
+
+      const sharedMessage = security.describeError(error);
+
+      if (sharedMessage) {
+        setMessage(message, sharedMessage, "error");
+        return;
+      }
 
       /*
           Convert common Supabase messages into
@@ -590,6 +713,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "error",
       );
     } finally {
+      registerCaptcha.reset();
       setButtonLoading(submitButton, false);
     }
   });
@@ -611,6 +735,134 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     }
   }
+
+  const loginCaptcha = security?.mountCaptcha(loginForm);
+  const loginResend = document.getElementById("login-resend");
+
+  loginResend?.addEventListener("click", async () => {
+    const message = document.getElementById("auth-message");
+
+    loginResend.disabled = true;
+
+    const error = await resendConfirmation(
+      document.getElementById("login-email").value.trim(),
+      loginCaptcha,
+    );
+
+    loginResend.disabled = false;
+    loginResend.hidden = !error;
+    setMessage(
+      message,
+      error
+        ? security.describeError(error) ||
+            "The email could not be sent. Please try again later."
+        : "Confirmation email sent. Check your inbox and spam folder.",
+      error ? "error" : "success",
+    );
+  });
+
+  /* ---------- Two-step login ---------- */
+
+  const codeForm = document.getElementById("code-form");
+  const codeInput = document.getElementById("login-code");
+
+  function showCodeStep() {
+    if (!codeForm || !codeForm.hidden) {
+      return;
+    }
+
+    document.getElementById("login-start").hidden = true;
+    codeForm.hidden = false;
+    codeInput.focus();
+  }
+
+  codeForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const message = document.getElementById("code-message");
+    const button = codeForm.querySelector('button[type="submit"]');
+    const code = codeInput.value.replace(/\s/g, "");
+
+    setMessage(message, "");
+
+    if (!/^\d{6}$/.test(code)) {
+      setMessage(message, "Enter the 6-digit code from your app.", "error");
+      focusInvalidField(codeInput);
+      return;
+    }
+
+    setButtonLoading(button, true, "Checking…");
+
+    const error = await security.verifyCode(code);
+
+    if (error) {
+      console.error("Shelfmark two-step login error:", error);
+      setButtonLoading(button, false);
+      setMessage(
+        message,
+        security.describeError(error) ||
+          "The code could not be checked. Please try again.",
+        "error",
+      );
+      focusInvalidField(codeInput);
+      codeInput.select();
+      return;
+    }
+
+    window.location.href = getNextPage("collection.html");
+  });
+
+  document.getElementById("code-cancel")?.addEventListener("click", async () => {
+    await supabaseClient.auth.signOut({ scope: "local" });
+    window.location.reload();
+  });
+
+  /* ---------- Passkeys ---------- */
+
+  const passkeyButton = document.getElementById("login-passkey");
+
+  if (passkeyButton) {
+    security.passkeysAvailable().then((available) => {
+      document.getElementById("login-passkey-option").hidden = !available;
+    });
+  }
+
+  passkeyButton?.addEventListener("click", async () => {
+    const message = document.getElementById("auth-message");
+
+    setMessage(message, "");
+    setButtonLoading(passkeyButton, true, "Waiting for your passkey…");
+
+    try {
+      const { error } = await supabaseClient.auth.signInWithPasskey({
+        options: { captchaToken: await loginCaptcha.getToken() },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (await isWaitingForCode()) {
+        showCodeStep();
+        return;
+      }
+
+      window.location.href = getNextPage("collection.html");
+    } catch (error) {
+      if (!security.wasCancelled(error)) {
+        console.error("Shelfmark passkey login error:", error);
+        setMessage(
+          message,
+          security.describeError(error) ||
+            "That passkey did not work. Log in with your password instead.",
+          "error",
+        );
+      }
+    } finally {
+      loginCaptcha.reset();
+      setButtonLoading(passkeyButton, false);
+    }
+  });
 
   loginForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -672,6 +924,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const { data, error } = await supabaseClient.auth.signInWithPassword({
         email,
         password,
+        options: { captchaToken: await loginCaptcha.getToken() },
       });
 
       if (error) {
@@ -682,9 +935,21 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error("The account could not be loaded.");
       }
 
+      if (await isWaitingForCode()) {
+        showCodeStep();
+        return;
+      }
+
       window.location.href = getNextPage("collection.html");
     } catch (error) {
       console.error("Shelfmark login error:", error);
+
+      const sharedMessage = security.describeError(error);
+
+      if (sharedMessage) {
+        setMessage(message, sharedMessage, "error");
+        return;
+      }
 
       const errorMessage = error?.message?.toLowerCase() || "";
 
@@ -694,6 +959,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "Confirm your email address before logging in.",
           "error",
         );
+        loginResend.hidden = false;
 
         focusInvalidField(emailInput);
 
@@ -707,9 +973,9 @@ document.addEventListener("DOMContentLoaded", () => {
       setMessage(message, "Incorrect email or password.", "error");
 
       markFieldInvalid(emailInput);
-
       focusInvalidField(passwordInput);
     } finally {
+      loginCaptcha.reset();
       setButtonLoading(submitButton, false);
     }
   });
@@ -868,8 +1134,12 @@ document.addEventListener("DOMContentLoaded", () => {
     "password-settings-form",
   );
 
+  const passwordCaptcha = security?.mountCaptcha(passwordSettingsForm);
+
   passwordSettingsForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
+
+    const currentInput = document.getElementById("settings-current-password");
 
     const passwordInput = document.getElementById("settings-password");
 
@@ -892,6 +1162,12 @@ document.addEventListener("DOMContentLoaded", () => {
     /* =====================================================
          PASSWORD VALIDATION
       ===================================================== */
+
+    if (!currentInput.value) {
+      setMessage(message, "Enter your current password.", "error");
+      focusInvalidField(currentInput);
+      return;
+    }
 
     if (!password) {
       setMessage(message, "Enter a new password.", "error");
@@ -938,6 +1214,29 @@ document.addEventListener("DOMContentLoaded", () => {
     setButtonLoading(submitButton, true, "Updating…");
 
     try {
+      const currentError = await security.checkCurrentPassword(
+        currentUser.email,
+        currentInput.value,
+        await passwordCaptcha.getToken(),
+      );
+
+      if (currentError) {
+        setMessage(
+          message,
+          security.describeError(currentError) ||
+            "Your current password is incorrect.",
+          "error",
+        );
+        focusInvalidField(currentInput);
+        return;
+      }
+
+      if (await security.isBreachedPassword(password)) {
+        setMessage(message, security.BREACHED_MESSAGE, "error");
+        focusInvalidField(passwordInput);
+        return;
+      }
+
       const { error } = await supabaseClient.auth.updateUser({
         password,
       });
@@ -953,6 +1252,13 @@ document.addEventListener("DOMContentLoaded", () => {
       setMessage(message, "Password updated.", "success");
     } catch (error) {
       console.error("Shelfmark password update error:", error);
+
+      const sharedMessage = security.describeError(error);
+
+      if (sharedMessage) {
+        setMessage(message, sharedMessage, "error");
+        return;
+      }
 
       const errorMessage = error?.message?.toLowerCase() || "";
 
@@ -974,6 +1280,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "error",
       );
     } finally {
+      passwordCaptcha.reset();
       setButtonLoading(submitButton, false);
     }
   });

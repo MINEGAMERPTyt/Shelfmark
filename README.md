@@ -5,20 +5,23 @@
 A personal collection archive for physical video games.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-d9ec5c?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-v2.0.0-d9ec5c?style=flat-square)](https://github.com/MINEGAMERPTyt/Shelfmark/releases)
+[![Version](https://img.shields.io/badge/version-v2.1.0-d9ec5c?style=flat-square)](https://github.com/MINEGAMERPTyt/Shelfmark/releases)
 
 [**Live Demo →**](https://shelfmark-app.netlify.app/)
 
-## What's new in 2.0.0
+## What's new in 2.1.0
 
-- **New look** on every page, with a homepage built around a shelf of games
-- **Rebuilt 3D viewer**: cases, discs, UMDs, cartridges and game cards are solid objects with real thickness from every angle
-- **Cases that look like cases**: plastic keep cases with a seam, thumb notch and glossy sleeve, CD jewel cases, and cardboard boxes, in each platform's own plastic colour
-- **Easier 3D controls**: one-tap Front, Spine and Back views, case and media together or one at a time, and zoom up to 4×
-- **Custom controls** in place of the browser's own dropdowns, date picker, number fields and pop-ups
-- **Smoother input** for touch, mouse, trackpad and keyboard, including pinch zoom in the image cropper
-- **New animations** that follow the motion setting
-- **Fixed** the Wishlist page failing to load, and empty target prices showing as €0.00
+- **New account creation page** with a password strength guide, a clear "check your email" step and a button to send the email again
+- **Two-step login** with an authenticator app, in Settings
+- **Passkeys**: log in with a fingerprint, face or device PIN, when enabled in Supabase
+- **CAPTCHA** on log in, account creation, password and account deletion forms, when configured
+- **Breached passwords are refused**, using Have I Been Pwned without ever sending the password
+- **Changing your password** now asks for the current one
+- **A different shelf of games** on the homepage every visit
+- **New icon** that matches the Shelfmark logo
+- **New About page** explaining how Shelfmark is made and how AI was used
+
+The [releases page](https://github.com/MINEGAMERPTyt/Shelfmark/releases) lists earlier changes.
 
 ## Features
 
@@ -36,6 +39,7 @@ A personal collection archive for physical video games.
 - Works with touch, mouse, trackpad and keyboard, on phones, tablets and desktops
 - Adjustable motion, with reduced and off settings
 - Private image storage with Supabase
+- Two-step login, passkeys and CAPTCHA
 
 ## Physical media
 
@@ -88,6 +92,18 @@ cd Shelfmark
 ```
 
 Shelfmark uses Supabase Authentication, PostgreSQL, private Storage and Edge Functions.
+
+### Account security
+
+1. **CAPTCHA**: create a Cloudflare Turnstile widget, put its site key in `TURNSTILE_SITE_KEY` in `js/supabase.js` and publish the site. Only then enable CAPTCHA in Supabase with the secret key. Never commit the secret key.
+2. **Passkeys**: enable them in Supabase under Authentication → Passkeys. The buttons appear by themselves.
+3. **Two-step login**: run `supabase/two-step-login.sql` in the SQL Editor so the database also asks for the code, then deploy the `delete-account` function.
+
+## How AI was used
+
+Shelfmark was built with a lot of help from AI, mainly Claude by Anthropic. AI made the current design and wrote much of the code, including the 3D viewer, the custom controls and the account security features. The author decides what Shelfmark does, tries out the changes and chooses what is published.
+
+There is no AI inside the app, and it does not send collections, photos or account details to any AI service. The [About page](https://shelfmark-app.netlify.app/about.html) says more.
 
 ## License
 

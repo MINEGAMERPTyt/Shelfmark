@@ -23,8 +23,20 @@
     <link
       rel="icon"
       type="image/png"
-      sizes="48x48"
-      href="/assets/images/icons/Shelfmark_logo.png?v=2"
+      sizes="32x32"
+      href="/assets/images/icons/favicon-32.png"
+    />
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="/assets/images/icons/Shelfmark_logo.png?v=3"
+    />
+
+    <link
+      rel="apple-touch-icon"
+      href="/assets/images/icons/apple-touch-icon.png"
     />
 
     <link rel="stylesheet" href="css/style.css" />
@@ -79,7 +91,7 @@
 
         <h1>Privacy</h1>
 
-        <p>Last updated 6 October 2026</p>
+        <p>Last updated 1 January 2027</p>
       </header>
 
       <article class="legal-content">
@@ -236,6 +248,36 @@
 
               <dd>Hosts and delivers the Shelfmark web application.</dd>
             </div>
+
+            <div>
+              <dt>jsDelivr</dt>
+
+              <dd>
+                Delivers the Supabase library and the typeface used on every
+                page.
+              </dd>
+            </div>
+
+            <div>
+              <dt>Cloudflare Turnstile</dt>
+
+              <dd>
+                When enabled, checks that log in, account creation, password
+                and account deletion forms are used by a person. It processes
+                technical information such as your IP address and browser
+                details.
+              </dd>
+            </div>
+
+            <div>
+              <dt>Have I Been Pwned</dt>
+
+              <dd>
+                Checks whether a new password has appeared in a known data
+                breach. It receives only the first 5 characters of a scrambled
+                (hashed) version, never your password or email address.
+              </dd>
+            </div>
           </dl>
 
           <p>
@@ -262,6 +304,27 @@
             Shelfmark also reuses temporary signed image URLs within a browsing
             session where possible so the same private image does not need to be
             requested repeatedly.
+          </p>
+        </section>
+
+        <section>
+          <h2>Two-step login and passkeys</h2>
+
+          <p>
+            If you turn on two-step login, Supabase stores the key shared with
+            your authenticator app. If you add a passkey, Supabase stores its
+            public key. Your fingerprint, face or device PIN never leaves your
+            device.
+          </p>
+        </section>
+
+        <section>
+          <h2>Use of AI</h2>
+
+          <p>
+            Shelfmark was built with help from AI, but it does not send your
+            collection, photos or account details to any AI service.
+            <a class="inline-link" href="about.html">How Shelfmark is made</a>.
           </p>
         </section>
 
@@ -338,6 +401,8 @@
       </div>
 
       <nav class="site-footer-links" aria-label="Footer">
+        <a href="about.html"> About </a>
+
         <a
           href="https://github.com/MINEGAMERPTyt/Shelfmark"
           target="_blank"
@@ -348,7 +413,11 @@
       </nav>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"
+      integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"
+      crossorigin="anonymous"
+    ></script>
     <script src="js/supabase.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/main.js"></script>

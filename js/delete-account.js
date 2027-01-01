@@ -11,6 +11,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const supabaseClient = window.shelfmarkSupabase;
 
+  const security = window.ShelfmarkSecurity;
+  const captcha = security.mountCaptcha(form);
+
   function setMessage(message, type = "") {
     if (!messageElement) {
       return;
@@ -80,15 +83,19 @@ document.addEventListener("DOMContentLoaded", () => {
             this destructive operation.
           */
 
-      const { error: passwordError } =
-        await supabaseClient.auth.signInWithPassword({
-          email: user.email,
-
-          password,
-        });
+      const passwordError = await security.checkCurrentPassword(
+        user.email,
+        password,
+        await captcha.getToken(),
+      );
 
       if (passwordError) {
-        setMessage("Your current password is incorrect.", "error");
+        setMessage(
+          security.describeError(passwordError) ||
+            "Your current password is incorrect.",
+          "error",
+        );
+        captcha.reset();
 
         submitButton.disabled = false;
 
@@ -121,12 +128,13 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Shelfmark account deletion:", error);
 
       setMessage(
-        "Your account could not be deleted. No further action has been taken automatically. Please try again.",
+        security.describeError(error) ||
+          "Your account could not be deleted. No further action has been taken automatically. Please try again.",
         "error",
       );
 
+      captcha.reset();
       submitButton.disabled = false;
-
       submitButton.textContent = "Permanently delete account";
     }
   });

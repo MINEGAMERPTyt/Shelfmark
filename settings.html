@@ -14,13 +14,20 @@
     <link
       rel="icon"
       type="image/png"
-      sizes="48x48"
-      href="/assets/images/icons/Shelfmark_logo.png?v=2"
+      sizes="32x32"
+      href="/assets/images/icons/favicon-32.png"
+    />
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="/assets/images/icons/Shelfmark_logo.png?v=3"
     />
 
     <link
       rel="apple-touch-icon"
-      href="assets/images/icons/Shelfmark_logo.png"
+      href="/assets/images/icons/apple-touch-icon.png"
     />
 
     <link rel="stylesheet" href="css/style.css" />
@@ -113,6 +120,17 @@
 
           <form class="settings-form" id="password-settings-form" novalidate>
             <div class="auth-field">
+              <label for="settings-current-password">Current password</label>
+
+              <input
+                type="password"
+                id="settings-current-password"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+
+            <div class="auth-field">
               <label for="settings-password"> New password </label>
 
               <input
@@ -148,6 +166,94 @@
 
             <button type="submit" class="auth-submit">Change password</button>
           </form>
+        </div>
+
+        <div class="settings-divider" id="two-step">
+          <h2>Two-step login</h2>
+
+          <p class="auth-description security-status" id="two-step-status">
+            Checking…
+          </p>
+
+          <form class="settings-form two-step-setup" id="two-step-setup" novalidate hidden>
+            <ol class="two-step-steps">
+              <li>
+                <p>
+                  Scan this with an authenticator app, such as Google
+                  Authenticator, Microsoft Authenticator or 2FAS.
+                </p>
+
+                <img id="two-step-qr" alt="QR code for your authenticator app" width="176" height="176" />
+
+                <p>
+                  On this phone? Enter this key in the app instead:
+                  <code id="two-step-secret"></code>
+                </p>
+              </li>
+
+              <li>
+                <p>
+                  Save that key somewhere safe. It is the only way to set the
+                  app up again if you lose your phone.
+                </p>
+              </li>
+
+              <li>
+                <div class="auth-field">
+                  <label for="two-step-code">Enter the 6-digit code it shows</label>
+
+                  <input
+                    type="text"
+                    id="two-step-code"
+                    class="code-input"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="7"
+                    required
+                  />
+                </div>
+              </li>
+            </ol>
+
+            <div class="settings-preferences-actions">
+              <button type="submit" class="auth-submit">Turn on</button>
+
+              <button type="button" class="settings-reset-button" id="two-step-cancel">
+                Cancel
+              </button>
+            </div>
+          </form>
+
+          <p class="auth-message" id="two-step-message" aria-live="polite"></p>
+
+          <div class="account-actions">
+            <button type="button" class="account-link" id="two-step-start" hidden>
+              Set up two-step login
+            </button>
+
+            <button type="button" class="account-link" id="two-step-stop" hidden>
+              Turn off two-step login
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-divider" id="passkeys" hidden>
+          <h2>Passkeys</h2>
+
+          <p class="auth-description">
+            Log in with your fingerprint, face or device PIN instead of a
+            password.
+          </p>
+
+          <ul class="passkey-list" id="passkey-list"></ul>
+
+          <p class="auth-message" id="passkey-message" aria-live="polite"></p>
+
+          <div class="account-actions">
+            <button type="button" class="account-link" id="passkey-add">
+              Add a passkey
+            </button>
+          </div>
         </div>
 
         <div class="settings-divider">
@@ -422,8 +528,12 @@
           <div class="settings-version">
             <span>Version</span>
 
-            <strong>v2.0.0</strong>
+            <strong>v2.1.0</strong>
           </div>
+
+          <p class="auth-description">
+            <a href="about.html" class="inline-link">How Shelfmark is made, and how AI was used</a>
+          </p>
         </div>
 
         <div class="settings-divider">
@@ -453,6 +563,8 @@
       </div>
 
       <nav class="site-footer-links" aria-label="Footer">
+        <a href="about.html"> About </a>
+
         <a href="privacy.html"> Privacy </a>
 
         <a
@@ -465,9 +577,15 @@
       </nav>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"
+      integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"
+      crossorigin="anonymous"
+    ></script>
     <script src="js/supabase.js"></script>
+    <script src="js/security.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/account-security.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script src="js/data-transfer.js"></script>
     <script src="js/main.js"></script>

@@ -19,13 +19,20 @@
     <link
       rel="icon"
       type="image/png"
-      sizes="48x48"
-      href="/assets/images/icons/Shelfmark_logo.png?v=2"
+      sizes="32x32"
+      href="/assets/images/icons/favicon-32.png"
+    />
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="/assets/images/icons/Shelfmark_logo.png?v=3"
     />
 
     <link
       rel="apple-touch-icon"
-      href="assets/images/icons/Shelfmark_logo.png"
+      href="/assets/images/icons/apple-touch-icon.png"
     />
 
     <link rel="stylesheet" href="css/style.css" />
@@ -51,81 +58,139 @@
       </nav>
     </header>
 
-    <main class="auth-page">
-      <div class="auth-header">
+    <main class="auth-page auth-page-split">
+      <div class="auth-panel">
+        <div id="register-start">
+          <div class="auth-header">
+            <h1>Start your shelf.</h1>
 
-        <h1>Create your archive.</h1>
+            <p class="auth-description">
+              Your account is free, and your collection stays private unless
+              you share it.
+            </p>
+          </div>
 
-        <p class="auth-description">
-          Create an account to start cataloguing your physical collection.
-        </p>
+          <form class="auth-form" id="register-form" novalidate>
+            <div class="auth-field">
+              <label for="register-username">Username</label>
+
+              <input
+                type="text"
+                id="register-username"
+                name="username"
+                autocomplete="nickname"
+                minlength="2"
+                maxlength="30"
+                required
+              />
+            </div>
+
+            <div class="auth-field">
+              <label for="register-email">Email</label>
+
+              <input
+                type="email"
+                id="register-email"
+                name="email"
+                placeholder="you@example.com"
+                autocomplete="username"
+                aria-describedby="register-email-note"
+                required
+              />
+
+              <p class="auth-hint" id="register-email-note">
+                We send one link to confirm it is yours.
+              </p>
+            </div>
+
+            <div class="auth-field">
+              <label for="register-password">Password</label>
+
+              <input
+                type="password"
+                id="register-password"
+                name="password"
+                autocomplete="new-password"
+                minlength="8"
+                aria-describedby="password-meter-text"
+                required
+              />
+
+              <div class="password-meter" id="password-meter" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+
+              <p class="auth-hint" id="password-meter-text" aria-live="polite">
+                Use at least 8 characters.
+              </p>
+            </div>
+
+            <p class="auth-message" id="auth-message" aria-live="polite"></p>
+
+            <button type="submit" class="auth-submit">Create account</button>
+
+            <p class="auth-hint">
+              See <a href="privacy.html">what Shelfmark stores</a> and
+              <a href="about.html">how it is made</a>.
+            </p>
+          </form>
+
+          <p class="auth-switch">
+            Already have an account?
+            <a href="login.html">Log in</a>
+          </p>
+        </div>
+
+        <div id="register-done" hidden>
+          <div class="auth-header">
+            <h1 id="register-done-title" tabindex="-1">Check your email.</h1>
+
+            <p class="auth-description">
+              We sent a link to
+              <strong id="register-sent-email"></strong>. Open it to finish
+              creating your account, then log in.
+            </p>
+          </div>
+
+          <form class="auth-form" id="resend-form" novalidate>
+            <p class="auth-description auth-description-flush">
+              Nothing after a few minutes? Look in your spam folder. If you
+              already had an account with this email,
+              <a href="login.html">log in</a> or
+              <a href="forgot-password.html">reset your password</a>.
+            </p>
+
+            <p class="auth-message" id="resend-message" aria-live="polite"></p>
+
+            <button type="submit" class="auth-submit auth-submit-secondary">
+              Send the email again
+            </button>
+          </form>
+
+          <p class="auth-switch">
+            Wrong address?
+            <button type="button" class="auth-text-button" id="register-restart">
+              Use another email
+            </button>
+          </p>
+        </div>
       </div>
 
-      <form class="auth-form" id="register-form" novalidate>
-        <div class="auth-field">
-          <label for="register-username"> Username </label>
+      <div class="auth-shelf" aria-hidden="true">
+        <ul class="shelf-row">
+          <li class="spine" style="--i: 0; --h: 190; --d: 14; --band: #3d62c9; --body: #33465e"><span class="spine-platform">PS2</span><span class="spine-title">Gran Turismo 4</span></li>
+          <li class="spine" style="--i: 1; --h: 190; --d: 14; --band: #7468bd; --body: #b4551f"><span class="spine-platform">GC</span><span class="spine-title">Metroid Prime</span></li>
+          <li class="spine" style="--i: 2; --h: 190; --d: 14; --band: #7468bd; --body: #2f6f4d"><span class="spine-platform">GC</span><span class="spine-title">The Wind Waker</span></li>
+          <li class="spine" style="--i: 3; --h: 125; --d: 10; --band: #a9adb0; --body: #1d1e20; --band-ink: #111"><span class="spine-platform">PS</span><span class="spine-title">Crash Bandicoot</span></li>
+          <li class="spine" style="--i: 4; --h: 171; --d: 14; --band: #2f86dd; --body: #94482c"><span class="spine-platform">PS4</span><span class="spine-title">Horizon Zero Dawn</span></li>
+          <li class="spine" style="--i: 5; --h: 170; --d: 11; --band: #e2453c; --body: #3f7c8e"><span class="spine-platform">NSW</span><span class="spine-title">Breath of the Wild</span></li>
+          <li class="spine spine-leaning" style="--i: 6; --h: 170; --d: 11; --band: #e2453c; --body: #44506b"><span class="spine-platform">NSW</span><span class="spine-title">Metroid Dread</span></li>
+        </ul>
 
-          <input
-            type="text"
-            id="register-username"
-            name="username"
-            placeholder="Your username"
-            autocomplete="username"
-            minlength="2"
-            required
-          />
+        <div class="shelf-board">
+          <p class="shelf-label"><strong id="register-shelf-name">Your shelf</strong></p>
         </div>
-
-        <div class="auth-field">
-          <label for="register-email"> Email </label>
-
-          <input
-            type="email"
-            id="register-email"
-            name="email"
-            placeholder="you@example.com"
-            autocomplete="email"
-            required
-          />
-        </div>
-
-        <div class="auth-field">
-          <label for="register-password"> Password </label>
-
-          <input
-            type="password"
-            id="register-password"
-            name="password"
-            placeholder="At least 8 characters"
-            autocomplete="new-password"
-            minlength="8"
-            required
-          />
-        </div>
-
-        <div class="auth-field">
-          <label for="register-confirm-password"> Confirm password </label>
-
-          <input
-            type="password"
-            id="register-confirm-password"
-            name="confirm-password"
-            placeholder="Repeat your password"
-            autocomplete="new-password"
-            minlength="8"
-            required
-          />
-        </div>
-
-        <p class="auth-message" id="auth-message" aria-live="polite"></p>
-
-        <button type="submit" class="auth-submit">Create account</button>
-      </form>
-
-      <p class="auth-switch">
-        Already have an account?
-        <a href="login.html">Log in</a>
-      </p>
+      </div>
     </main>
 
     <footer class="site-footer">
@@ -135,6 +200,8 @@
       </div>
 
       <nav class="site-footer-links" aria-label="Footer">
+        <a href="about.html"> About </a>
+
         <a href="privacy.html"> Privacy </a>
 
         <a
@@ -147,8 +214,13 @@
       </nav>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"
+      integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"
+      crossorigin="anonymous"
+    ></script>
     <script src="js/supabase.js"></script>
+    <script src="js/security.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/main.js"></script>
     <script src="js/ui.js"></script>

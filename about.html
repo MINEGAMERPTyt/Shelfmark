@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>About - Shelfmark</title>
+
+    <meta
+      name="description"
+      content="How Shelfmark is made, who makes it, and how AI was used."
+    />
+
+    <meta name="robots" content="index, follow" />
+
+    <meta name="theme-color" content="#18221f" />
+
+    <link
+      rel="canonical"
+      href="https://shelfmark-app.netlify.app/privacy.html"
+    />
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="/assets/images/icons/favicon-32.png"
+    />
+
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="/assets/images/icons/Shelfmark_logo.png?v=3"
+    />
+
+    <link
+      rel="apple-touch-icon"
+      href="/assets/images/icons/apple-touch-icon.png"
+    />
+
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/navbar.css" />
+    <link rel="stylesheet" href="css/legal.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/ui.css" />
+  </head>
+
+  <body>
+    <header class="site-header">
+      <nav class="navbar">
+        <a href="index.html" class="brand">
+          <span class="brand-icon">S</span>
+          <span class="brand-name">Shelfmark</span>
+        </a>
+
+        <div class="nav-links">
+          <a href="index.html">Home</a>
+
+          <a href="collection.html" data-auth="user" hidden> Collection </a>
+
+          <a href="wishlist.html" data-auth="user" hidden> Wishlist </a>
+        </div>
+
+        <div class="nav-account">
+          <div class="nav-guest" data-auth="guest" hidden>
+            <a href="login.html" class="login-link"> Log in </a>
+
+            <a href="register.html" class="register-button"> Create account </a>
+          </div>
+
+          <div class="nav-user" data-auth="user" hidden>
+            <a href="profile.html" class="nav-user-link" data-user-name>
+              Account
+            </a>
+
+            <button
+              type="button"
+              class="logout-button"
+              data-auth-action="logout"
+            >
+              Log out
+            </button>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="legal-page">
+      <header class="legal-header">
+        <h1>About Shelfmark</h1>
+
+        <p>Who makes it, and how AI was used</p>
+      </header>
+
+      <article class="legal-content">
+        <section>
+          <h2>Who makes it</h2>
+
+          <p>
+            Shelfmark is made by one person, MINEGAMERPT.
+            It is free and open source.
+          </p>
+        </section>
+
+        <section>
+          <h2>Made with AI</h2>
+
+          <p>
+            I built Shelfmark with a lot of help from AI, mainly Claude by
+            Anthropic. I would rather tell you that here than have you wonder.
+          </p>
+
+          <p>
+            My school course covered the basics of programming, mostly in C#. It
+            did not teach me to design an app, and I could not have made this
+            one alone.
+          </p>
+
+          <dl>
+            <div>
+              <dt>What AI did</dt>
+
+              <dd>
+                The current design, including the layout, colours, animations and
+                tab icon. Much of the code, including the 3D viewer, the custom
+                controls and the account security features. It also helped write
+                the text on this site.
+              </dd>
+            </div>
+
+            <div>
+              <dt>What I do</dt>
+
+              <dd>
+                I decide what Shelfmark is for and which features it gets, try
+                out the changes, ask for fixes, and choose what is published.
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h2>AI and your collection</h2>
+
+          <p>
+            AI helped build Shelfmark, but there is no AI inside it. Shelfmark
+            does not send your games, photos or account details to any AI
+            service.
+          </p>
+        </section>
+
+        <section>
+          <h2>Check it yourself</h2>
+
+          <p>
+            AI makes mistakes, and so do I. All of the code is
+            <a
+              class="inline-link"
+              href="https://github.com/MINEGAMERPTyt/Shelfmark"
+              target="_blank"
+              rel="noopener noreferrer"
+              >on GitHub</a
+            >, so anyone can read it. If you find a problem,
+            <a
+              class="inline-link"
+              href="https://github.com/MINEGAMERPTyt/Shelfmark/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              >report it there</a
+            >
+            or use the address on the
+            <a class="inline-link" href="privacy.html">Privacy page</a>.
+          </p>
+
+          <p>
+            If you would rather not use something made with AI, I understand.
+            You can export your collection from Settings and delete your account
+            at any time.
+          </p>
+        </section>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <p>© 2026 Shelfmark</p>
+        <p>A personal collection archive.</p>
+      </div>
+
+      <nav class="site-footer-links" aria-label="Footer">
+        <a href="privacy.html"> Privacy </a>
+
+        <a
+          href="https://github.com/MINEGAMERPTyt/Shelfmark"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+      </nav>
+    </footer>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"
+      integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"
+      crossorigin="anonymous"
+    ></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/ui.js"></script>
+  </body>
+</html>
