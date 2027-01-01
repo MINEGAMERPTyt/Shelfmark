@@ -11,7 +11,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Pr5InB66dPuZ74VOq8_u3Q_3H_YJKOd
   Leave empty to run without CAPTCHA. Fill it in and publish the site
   BEFORE enabling CAPTCHA in the Supabase dashboard.
 */
-const TURNSTILE_SITE_KEY = "";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAHMrpifEsWiC1pQz";
 
 window.ShelfmarkConfig = {
   url: SUPABASE_URL,
