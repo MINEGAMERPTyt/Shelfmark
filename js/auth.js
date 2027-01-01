@@ -277,13 +277,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /*
-      Only allow local Shelfmark HTML pages.
+      Only allow local Shelfmark pages. Netlify shortens
+      their addresses, so settings.html can also be settings.
 
       This prevents something like:
 
       login.html?next=https://malicious-site.com
     */
-    if (/^[a-zA-Z0-9_-]+\.html(?:\?.*)?$/.test(next)) {
+    if (/^(?!login\b|register\b)[a-zA-Z0-9_-]+(?:\.html)?(?:\?.*)?$/.test(next)) {
       return next;
     }
 
